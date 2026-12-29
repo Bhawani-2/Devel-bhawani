@@ -1,0 +1,3027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BHAWANI — Devil 60 Final (v3)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background: #120606;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      font-family: 'Arial Black', Arial, sans-serif;
+    }
+
+    #shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    #game-wrap {
+      position: relative;
+      width: min(100vw, 177.78dvh);
+      height: min(100dvh, 56.25vw);
+      background: #fcca2e;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.78);
+      overflow: hidden;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Top HUD buttons */
+    .hud-btn {
+      position: absolute;
+      top: 2.1%;
+      height: 8.4%;
+      aspect-ratio: 1 / 1;
+      background: rgba(14, 14, 14, 0.92);
+      border: 2px solid #ffe88a;
+      color: #ffe88a;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      z-index: 14;
+      transition: transform 0.08s ease;
+    }
+    .hud-btn:active { transform: scale(0.90); }
+
+    #back-btn { left: 1.3%; }
+    #restart-btn { left: 6.5%; }
+    #mute-btn { right: 1.3%; }
+
+
+    #map-btn { left: 11.7%; }
+    #player-pill {
+      position: absolute;
+      top: 2.5%;
+      left: 17.2%;
+      background: rgba(14, 14, 14, 0.86);
+      border: 1.5px solid rgba(255, 232, 138, 0.88);
+      color: #ffe88a;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: clamp(7px, 1.1vw, 11px);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      z-index: 14;
+      max-width: 14%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    @keyframes pillShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      50% { transform: translateX(4px); }
+      75% { transform: translateX(-2px); }
+    }
+    #player-pill.shake { animation: pillShake 0.28s ease; }
+
+    #stats-hud {
+      position: absolute;
+      top: 2.6%;
+      right: 6.8%;
+      color: #fff6cf;
+      text-shadow: 0 1px 3px #000;
+      font-size: clamp(8px, 1.35vw, 14px);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      z-index: 14;
+      pointer-events: none;
+    }
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* Touch controls */
+    .touch-controls {
+      position: absolute;
+      inset: auto 0 2.4% 0;
+      height: 12.5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2.8%;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .dpad {
+      display: flex;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      width: clamp(60px, 11.2vw, 108px);
+      height: clamp(36px, 6.2vw, 54px);
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ctrl-btn svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .ctrl-btn polygon {
+      fill: rgba(252, 202, 46, 0.14);
+      stroke: #fff3b0;
+      stroke-width: 2.8;
+      transition: fill 0.06s ease;
+    }
+
+    .ctrl-btn.active polygon {
+      fill: rgba(252, 202, 46, 0.80);
+    }
+
+    /* Portrait phone layout: buttons cleanly BELOW game canvas */
+    @media (max-aspect-ratio: 4/3) {
+      #game-wrap {
+        width: 100vw;
+        height: 56.25vw;
+      }
+      .touch-controls {
+        position: static;
+        width: 100%;
+        height: auto;
+        padding: 20px 16px 10px 16px;
+        margin-top: 10px;
+        pointer-events: auto;
+      }
+      .ctrl-btn {
+        width: clamp(78px, 24vw, 128px);
+        height: clamp(56px, 16vw, 82px);
+      }
+      .ctrl-btn polygon {
+        fill: rgba(252, 202, 46, 0.18);
+        stroke: #fcca2e;
+      }
+    }
+
+    /* Start & Win overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(38, 6, 8, 0.96);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      color: #fcca2e;
+      z-index: 40;
+      text-align: center;
+      padding: 14px;
+    }
+    .overlay.show { display: flex; }
+
+    .overlay .brand {
+      font-size: clamp(24px, 5.2vw, 52px);
+      letter-spacing: 4px;
+      color: #fcca2e;
+      text-shadow: 0 3px 0 #7e1c0c;
+      margin: 0;
+      line-height: 1;
+    }
+
+    .overlay h2 {
+      margin: 0;
+      font-size: clamp(11px, 2vw, 18px);
+      color: #fff;
+      letter-spacing: 0.8px;
+    }
+
+    .overlay p {
+      margin: 0;
+      font-size: clamp(10px, 1.5vw, 14px);
+      color: #ffe8a3;
+      font-family: Arial, sans-serif;
+    }
+
+    .name-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      width: min(92%, 320px);
+    }
+
+    #player-name-input {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 2px solid #fcca2e;
+      background: #1b0706;
+      color: #fff8dc;
+      font-family: Arial, sans-serif;
+      font-size: clamp(11px, 1.6vw, 15px);
+      font-weight: 700;
+      outline: none;
+      text-align: center;
+    }
+
+    .overlay button {
+      margin-top: 4px;
+      background: #fcca2e;
+      color: #111;
+      border: none;
+      border-radius: 7px;
+      padding: 10px 28px;
+      font-size: clamp(12px, 1.75vw, 18px);
+      font-weight: 900;
+      cursor: pointer;
+      letter-spacing: 0.8px;
+      box-shadow: 0 3px 0 #b87e0e;
+    }
+    .overlay button:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #b87e0e;
+    }
+
+    /* Locked 60-Door World Map Overlay (Sources 5, 14, 18, 24) */
+    #map-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #5e0800 0%, #992200 18%, #f2aa1e 18.5%, #e89412 100%);
+      display: none;
+      flex-direction: column;
+      z-index: 38;
+      padding: 8px 12px 10px 12px;
+      color: #fff6cf;
+    }
+    #map-overlay.show { display: flex; }
+    .map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 16%;
+      padding: 0 4px;
+    }
+    .map-title {
+      font-size: clamp(12px, 2.3vw, 22px);
+      letter-spacing: 2px;
+      color: #ffd859;
+      text-shadow: 0 2px 0 #3d0400;
+    }
+    .map-sub {
+      font-size: clamp(8px, 1.25vw, 12px);
+      font-family: Arial, sans-serif;
+      color: #fff2c2;
+      font-weight: 700;
+    }
+    #map-close-btn {
+      background: #140808;
+      border: 2px solid #ffe88a;
+      color: #ffe88a;
+      border-radius: 6px;
+      padding: 4px 11px;
+      font-size: clamp(9px, 1.3vw, 13px);
+      font-weight: 900;
+      cursor: pointer;
+    }
+    #map-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 6px;
+      align-items: center;
+      justify-items: center;
+      padding: 6px 4px 2px 4px;
+    }
+    .door-node {
+      width: 100%;
+      height: 100%;
+      max-width: 48px;
+      max-height: 50px;
+      border-radius: 48% 48% 6px 6px;
+      border: 2px solid #4a2300;
+      background: #9c5d12;
+      color: #2b1300;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(8px, 1.25vw, 12px);
+      font-weight: 900;
+      cursor: pointer;
+      position: relative;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.28);
+      line-height: 1;
+    }
+    .door-node.done {
+      background: #3d2105;
+      color: #ffe169;
+      border-color: #ffe169;
+    }
+    .door-node.current {
+      background: #fff3b0;
+      color: #111;
+      border: 2.5px solid #c91818;
+      box-shadow: 0 0 10px rgba(255, 232, 120, 0.95);
+      animation: doorPulse 1.1s ease-in-out infinite;
+    }
+    .door-node.boss {
+      background: #3b0669;
+      color: #ffccd5;
+      border-color: #ff2a2a;
+    }
+    .door-node.boss.current {
+      background: #ff2a2a;
+      color: #fff59d;
+    }
+    @keyframes doorPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.09); }
+    }
+    .door-node small {
+      font-size: clamp(6px, 0.8vw, 8px);
+      margin-top: 2px;
+      font-family: Arial, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="shell">
+    <div id="game-wrap">
+      <canvas id="game" width="800" height="450"></canvas>
+
+      <!-- Back / Level Start -->
+      <button id="back-btn" class="hud-btn" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="64%" height="64%" fill="none" stroke="#ffe88a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+
+      <!-- Retry Current Level -->
+      <button id="restart-btn" class="hud-btn" aria-label="Retry">
+        <svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="#ffe88a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+
+      <!-- View-only 60-Door Progress Map -->
+      <button id="map-btn" class="hud-btn" aria-label="Level Map" title="60-Door Map">
+        <svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="#ffe88a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/>
+          <path d="M9 4v14M15 6v14"/>
+        </svg>
+      </button>
+
+      <!-- Player & Lock badge -->
+      <button id="player-pill" aria-label="Player">
+        <span>🔒</span>
+        <span id="player-label">PLAYER</span>
+      </button>
+
+      <!-- Device-local coin & death count -->
+      <div id="stats-hud">
+        <div class="stat-item" title="Coins">
+          <svg viewBox="0 0 24 24" width="14" height="14">
+            <circle cx="12" cy="12" r="10" fill="#ffd43b" stroke="#9e6200" stroke-width="2"/>
+            <circle cx="12" cy="12" r="5" fill="#fff3a0"/>
+          </svg>
+          <span id="coin-num">0</span>
+        </div>
+        <div class="stat-item" title="Deaths">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="#fff6cf">
+            <path d="M12 2a9 9 0 0 0-9 9c0 3.2 1.7 6 4.2 7.6V21a1 1 0 0 0 1 1h7.6a1 1 0 0 0 1-1v-2.4C19.3 17 21 14.2 21 11a9 9 0 0 0-9-9zm-3 11a1.75 1.75 0 1 1 0-3.5A1.75 1.75 0 0 1 9 13zm6 0a1.75 1.75 0 1 1 0-3.5A1.75 1.75 0 0 1 15 13z"/>
+          </svg>
+          <span id="death-num">0</span>
+        </div>
+      </div>
+
+      <!-- Sound Toggle -->
+      <button id="mute-btn" class="hud-btn" aria-label="Mute">
+        <svg id="sound-on-icon" viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="#ffe88a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path d="M19 5a10 10 0 0 1 0 14"/>
+        </svg>
+        <svg id="sound-off-icon" viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="#ffe88a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path d="M23 9l-6 6M17 9l6 6"/>
+        </svg>
+      </button>
+
+      <!-- Locked 60-Door World Map Overlay -->
+      <div id="map-overlay">
+        <div class="map-header">
+          <div>
+            <div class="map-title">BHAWANI • 60 DOORS</div>
+            <div class="map-sub" id="map-progress-sub">Level 1 / 60 • Locked Run</div>
+          </div>
+          <button id="map-close-btn">CLOSE</button>
+        </div>
+        <div id="map-grid"></div>
+      </div>
+
+      <!-- Clean Start Overlay -->
+      <div id="start-overlay" class="overlay">
+        <div class="brand">BHAWANI</div>
+        <h2>60 UNIQUE LEVELS • HARD → DEVIL BOSS</h2>
+        <div class="name-row">
+          <input id="player-name-input" type="text" maxlength="14" placeholder="PLAYER NAME" />
+        </div>
+        <button id="start-run-btn">START</button>
+      </div>
+
+      <!-- Victory Overlay -->
+      <div id="win-overlay" class="overlay">
+        <div class="brand">BHAWANI</div>
+        <h2 id="win-title">60 / 60 CLEARED!</h2>
+        <p id="win-stats">Deaths: 0 • Coins: 0</p>
+        <button id="play-again-btn">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Mobile / Touch controls -->
+    <div class="touch-controls">
+      <div class="dpad">
+        <button id="btn-left" class="ctrl-btn" aria-label="Move Left">
+          <svg viewBox="0 0 100 46"><polygon points="22,6 94,6 94,40 22,40 4,23" /></svg>
+        </button>
+        <button id="btn-right" class="ctrl-btn" aria-label="Move Right">
+          <svg viewBox="0 0 100 46"><polygon points="6,6 78,6 96,23 78,40 6,40" /></svg>
+        </button>
+      </div>
+      <button id="btn-jump" class="ctrl-btn" aria-label="Jump">
+        <svg viewBox="0 0 100 50"><polygon points="50,4 94,30 94,46 6,46 6,30" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const deathNumEl = document.getElementById('death-num');
+    const coinNumEl = document.getElementById('coin-num');
+    const playerLabelEl = document.getElementById('player-label');
+    const playerPillEl = document.getElementById('player-pill');
+    const mapOverlay = document.getElementById('map-overlay');
+    const mapGrid = document.getElementById('map-grid');
+    const mapSubEl = document.getElementById('map-progress-sub');
+    const startOverlay = document.getElementById('start-overlay');
+    const winOverlay = document.getElementById('win-overlay');
+    const winTitleEl = document.getElementById('win-title');
+    const winStatsEl = document.getElementById('win-stats');
+    const nameInputEl = document.getElementById('player-name-input');
+
+    const W = 800;
+    const H = 450;
+    const CEIL_Y = 60;
+    const TOTAL_LEVELS = 60;
+    // Device-local isolated storage key (each friend's phone keeps only their own score & lock)
+    const STORAGE_KEY = 'bhawani_devil_60_photo_v4';
+
+    // Calibrated crisp slower physics
+    // Jump apex = 520^2 / (2*1400) = 96.57px | air time = 0.743s | flat reach = 137.4px
+    // Spring apex = 690^2 / (2*1400) = 170.0px | reach = 182.4px
+    const FIXED_DT = 1 / 120;
+    const GRAVITY = 1400;
+    const MOVE_SPEED = 185;
+    const JUMP_VEL = -520;
+    const SPRING_VEL = -690;
+
+    // 24 distinct photo-inspired themes
+    const THEMES = {
+      CALM_TROLL_PIT:      { bg: '#fad257', solid: '#b87600', dark: '#754900', player: '#111111', wm: 'rgba(130,82,0,0.14)',   border: 'rgba(115,72,0,0.22)',   doorFrame: '#7a7a7a', doorFill: '#e8e8e8', devilBg: '#4f3000', hudText: '#fff5d1' },
+      GOLD_COINS:          { bg: '#fad666', solid: '#b58420', dark: '#6e4e0c', player: '#111111', wm: 'rgba(118,84,12,0.15)',  border: 'rgba(110,78,12,0.22)',  doorFrame: '#7a7360', doorFill: '#efe8d5', devilBg: '#4a3304', hudText: '#fff7d4', tex: 'sand' },
+      CANDLE_DUNGEON:      { bg: '#e3c898', solid: '#8c5308', dark: '#522e03', player: '#111111', wm: 'rgba(92,50,5,0.15)',    border: 'rgba(84,46,4,0.22)',    doorFrame: '#40260a', doorFill: '#1a1106', devilBg: '#361f02', hudText: '#ffe9b8', tex: 'brick' },
+      RED_OLIVE_PITS:      { bg: '#738d74', solid: '#8c1f24', dark: '#540e12', player: '#111111', wm: 'rgba(72,14,18,0.16)',   border: 'rgba(65,12,16,0.22)',   doorFrame: '#787878', doorFill: '#ececec', devilBg: '#3b090c', hudText: '#ffe9d6' },
+      PILLAR_SLALOM:       { bg: '#ee9b6f', solid: '#5c4132', dark: '#36241a', player: '#111111', wm: 'rgba(58,36,24,0.16)',   border: 'rgba(52,32,20,0.22)',   doorFrame: '#848484', doorFill: '#efefef', devilBg: '#2e1d14', hudText: '#ffead8' },
+      MIRROR_CLONE_TOWER:  { bg: '#c97240', solid: '#9e1300', dark: '#5c0900', player: '#111111', wm: 'rgba(92,10,0,0.16)',    border: 'rgba(84,8,0,0.22)',     doorFrame: '#8e8e8e', doorFill: '#ededed', devilBg: '#470700', hudText: '#fff0d6' },
+      MIRROR_3FLOOR:       { bg: '#d47944', solid: '#991400', dark: '#590b00', player: '#111111', wm: 'rgba(90,10,0,0.16)',    border: 'rgba(82,8,0,0.22)',     doorFrame: '#8a8a8a', doorFill: '#f0f0f0', devilBg: '#450800', hudText: '#fff0d6' },
+      TARGET_CHIMNEY:      { bg: '#f5a562', solid: '#cb5f22', dark: '#80360f', player: '#111111', wm: 'rgba(130,52,12,0.16)',  border: 'rgba(120,48,10,0.22)',  doorFrame: '#808080', doorFill: '#eeeeee', devilBg: '#572207', hudText: '#fff3d9' },
+      COIN_ZMAZE:          { bg: '#ebd098', solid: '#965c08', dark: '#573303', player: '#111111', wm: 'rgba(96,54,6,0.15)',    border: 'rgba(86,48,5,0.22)',    doorFrame: '#4a2e08', doorFill: '#1b1106', devilBg: '#3a2102', hudText: '#ffedbf', tex: 'brick' },
+      MIRROR_SPRING_VAULT: { bg: '#d67a42', solid: '#9a1400', dark: '#5b0900', player: '#111111', wm: 'rgba(90,10,0,0.16)',    border: 'rgba(82,8,0,0.22)',     doorFrame: '#8e8e8e', doorFill: '#f0f0f0', devilBg: '#450700', hudText: '#fff2d9' },
+      PURPLE_WALL_HOP:     { bg: '#de794e', solid: '#5c0580', dark: '#34024a', player: '#111111', wm: 'rgba(54,4,74,0.17)',    border: 'rgba(48,4,68,0.22)',    doorFrame: '#8c8c8c', doorFill: '#f0f0f0', devilBg: '#270138', hudText: '#f7e4ff' },
+      SAW_WHEEL_TUNNEL:    { bg: '#f7e9b5', solid: '#bd3422', dark: '#70190f', player: '#111111', wm: 'rgba(130,30,18,0.15)',  border: 'rgba(120,26,16,0.22)',  doorFrame: '#7f7f7f', doorFill: '#eeeeee', devilBg: '#4d100a', hudText: '#fff4d4' },
+      SPRING_HALLWAY:      { bg: '#ffd026', solid: '#c4461d', dark: '#78250b', player: '#111111', wm: 'rgba(140,42,14,0.15)',  border: 'rgba(130,38,12,0.22)',  doorFrame: '#848484', doorFill: '#f2f2f2', devilBg: '#521807', hudText: '#fff5d1' },
+      SUB_TUNNEL_SAW:      { bg: '#f7bd83', solid: '#6e452e', dark: '#402617', player: '#111111', wm: 'rgba(68,40,22,0.16)',   border: 'rgba(62,36,20,0.22)',   doorFrame: '#868686', doorFill: '#ededed', devilBg: '#361f12', hudText: '#ffeed9' },
+      NARROW_ABYSS_BRIDGE: { bg: '#fbd432', solid: '#ba4224', dark: '#73210e', player: '#111111', wm: 'rgba(130,40,18,0.15)',  border: 'rgba(120,36,16,0.22)',  doorFrame: '#828282', doorFill: '#efefef', devilBg: '#4d1509', hudText: '#fff5d1' },
+      WAFFLE_CUBE_MAZE:    { bg: '#f0b96c', solid: '#7d5400', dark: '#1a1204', player: '#0f0f0f', wm: 'rgba(72,46,0,0.16)',    border: 'rgba(30,22,6,0.28)',    doorFrame: '#3a3a3a', doorFill: '#e8e8e8', devilBg: '#3b2600', hudText: '#fff0c7', outline: '#1e1608', redSpikes: true, cubePlayer: true },
+      SPIKE_FUNNEL:        { bg: '#ffea00', solid: '#8a1400', dark: '#4d0a00', player: '#111111', wm: 'rgba(110,16,0,0.15)',   border: 'rgba(100,14,0,0.22)',   doorFrame: '#808080', doorFill: '#f0f0f0', devilBg: '#3b0700', hudText: '#fff6d1' },
+      ROLLING_BOULDER:     { bg: '#9ee8e4', solid: '#6d8a1c', dark: '#3e520c', player: '#111111', wm: 'rgba(60,82,12,0.16)',   border: 'rgba(54,74,10,0.22)',   doorFrame: '#6a7a60', doorFill: '#edf5e6', devilBg: '#2e3d08', hudText: '#f4ffd6' },
+      CHUTE_PISTONS:       { bg: '#a4e08a', solid: '#3f7d3a', dark: '#21471e', player: '#111111', wm: 'rgba(34,74,30,0.16)',   border: 'rgba(30,66,26,0.22)',   doorFrame: '#6d7a6c', doorFill: '#eef7ed', devilBg: '#193817', hudText: '#f0ffe8' },
+      ORB_SAW_DOME:        { bg: '#cfb778', solid: '#9e3819', dark: '#5e1c0a', player: '#111111', wm: 'rgba(110,36,14,0.16)',  border: 'rgba(100,32,12,0.22)',  doorFrame: '#828282', doorFill: '#f0f0f0', devilBg: '#421306', hudText: '#fff2d6' },
+      COLOR_SHIFT_ARENA:   { bg: '#d4cbf2', solid: '#5e35b1', dark: '#311b70', player: '#111111', wm: 'rgba(58,28,118,0.15)',  border: 'rgba(50,24,104,0.22)',  doorFrame: '#6e6e80', doorFill: '#f2f0fa', devilBg: '#241257', hudText: '#f2edff' },
+      MIRROR_FLOAT_SPRINGS:{ bg: '#cf7440', solid: '#9c1200', dark: '#590800', player: '#111111', wm: 'rgba(92,10,0,0.16)',    border: 'rgba(84,8,0,0.22)',     doorFrame: '#8e8e8e', doorFill: '#f0f0f0', devilBg: '#420600', hudText: '#fff0d6' },
+      GIANT_SAW_BRIDGE:    { bg: '#d9724e', solid: '#52066e', dark: '#2c023d', player: '#111111', wm: 'rgba(50,4,66,0.17)',    border: 'rgba(44,4,58,0.22)',    doorFrame: '#888888', doorFill: '#f0f0f0', devilBg: '#21012e', hudText: '#f7e4ff' },
+      DEVIL_BOSS:          { bg: '#b89ff5', solid: '#2c0663', dark: '#160236', player: '#111111', wm: 'rgba(42,6,92,0.15)',    border: 'rgba(38,4,82,0.25)',    doorFrame: '#d92626', doorFill: '#ffe5e5', devilBg: '#1c023d', hudText: '#ffe89c' }
+    };
+
+    function getTierName(idx) {
+      if (idx < 15) return 'HARD';
+      if (idx < 30) return 'BRUTAL';
+      if (idx < 45) return 'NIGHTMARE';
+      if (idx < 59) return 'HELL';
+      return 'DEVIL BOSS';
+    }
+
+    function shiftHex(hex, hShift, lShift) {
+      const n = parseInt(hex.slice(1), 16);
+      let r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h /= 6;
+      }
+      h = (h + hShift / 360 + 1) % 1;
+      l = Math.max(0.10, Math.min(0.88, l + lShift / 100));
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1; if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      if (s === 0) r = g = b = l;
+      else {
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        r = hue2rgb(p, q, h + 1/3); g = hue2rgb(p, q, h); b = hue2rgb(p, q, h - 1/3);
+      }
+      const toH = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
+      return `#${toH(r)}${toH(g)}${toH(b)}`;
+    }
+
+    function createRng(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Hand-arranged 60-level schedule (NO adjacent repeats, EVERY archetype escalates Hard -> Hell -> DEVIL BOSS!)
+    // Exact counts: CALM_TROLL_PIT(2) + 12x3(36) + 9x2(18) + NARROW_ABYSS_BRIDGE(3) + DEVIL_BOSS(1) = 60
+    const LEVEL_MANIFEST = [
+      // HARD (Levels 1-15)
+      { format: 'CALM_TROLL_PIT',       variant: 0, mirror: false }, // 1
+      { format: 'GOLD_COINS',           variant: 0, mirror: false }, // 2
+      { format: 'CANDLE_DUNGEON',       variant: 0, mirror: false }, // 3
+      { format: 'RED_OLIVE_PITS',       variant: 0, mirror: false }, // 4
+      { format: 'PILLAR_SLALOM',        variant: 0, mirror: false }, // 5
+      { format: 'MIRROR_CLONE_TOWER',   variant: 0, mirror: false }, // 6
+      { format: 'TARGET_CHIMNEY',       variant: 0, mirror: false }, // 7
+      { format: 'COIN_ZMAZE',           variant: 0, mirror: false }, // 8
+      { format: 'SPRING_HALLWAY',       variant: 0, mirror: false }, // 9
+      { format: 'PURPLE_WALL_HOP',      variant: 0, mirror: false }, // 10
+      { format: 'SAW_WHEEL_TUNNEL',     variant: 0, mirror: false }, // 11
+      { format: 'NARROW_ABYSS_BRIDGE',  variant: 0, mirror: false }, // 12
+      { format: 'WAFFLE_CUBE_MAZE',     variant: 0, mirror: false }, // 13
+      { format: 'ROLLING_BOULDER',      variant: 0, mirror: false }, // 14
+      { format: 'ORB_SAW_DOME',         variant: 0, mirror: false }, // 15
+
+      // BRUTAL (Levels 16-30)
+      { format: 'MIRROR_3FLOOR',        variant: 0, mirror: false }, // 16
+      { format: 'SUB_TUNNEL_SAW',       variant: 0, mirror: false }, // 17
+      { format: 'CHUTE_PISTONS',        variant: 0, mirror: false }, // 18
+      { format: 'SPIKE_FUNNEL',         variant: 0, mirror: false }, // 19
+      { format: 'MIRROR_SPRING_VAULT',  variant: 0, mirror: false }, // 20
+      { format: 'GIANT_SAW_BRIDGE',     variant: 0, mirror: false }, // 21
+      { format: 'COLOR_SHIFT_ARENA',    variant: 0, mirror: false }, // 22
+      { format: 'MIRROR_FLOAT_SPRINGS', variant: 0, mirror: false }, // 23
+      { format: 'GOLD_COINS',           variant: 1, mirror: true  }, // 24
+      { format: 'CANDLE_DUNGEON',       variant: 1, mirror: true  }, // 25
+      { format: 'RED_OLIVE_PITS',       variant: 1, mirror: true  }, // 26
+      { format: 'PILLAR_SLALOM',        variant: 1, mirror: true  }, // 27
+      { format: 'TARGET_CHIMNEY',       variant: 1, mirror: true  }, // 28
+      { format: 'COIN_ZMAZE',           variant: 1, mirror: true  }, // 29
+      { format: 'MIRROR_CLONE_TOWER',   variant: 1, mirror: false }, // 30
+
+      // NIGHTMARE (Levels 31-45)
+      { format: 'SPRING_HALLWAY',       variant: 1, mirror: true  }, // 31
+      { format: 'PURPLE_WALL_HOP',      variant: 1, mirror: true  }, // 32
+      { format: 'SAW_WHEEL_TUNNEL',     variant: 1, mirror: true  }, // 33
+      { format: 'NARROW_ABYSS_BRIDGE',  variant: 1, mirror: true  }, // 34
+      { format: 'MIRROR_3FLOOR',        variant: 1, mirror: false }, // 35
+      { format: 'MIRROR_SPRING_VAULT',  variant: 1, mirror: false }, // 36
+      { format: 'WAFFLE_CUBE_MAZE',     variant: 1, mirror: true  }, // 37
+      { format: 'ROLLING_BOULDER',      variant: 1, mirror: true  }, // 38
+      { format: 'SUB_TUNNEL_SAW',       variant: 1, mirror: true  }, // 39
+      { format: 'CHUTE_PISTONS',        variant: 1, mirror: true  }, // 40
+      { format: 'ORB_SAW_DOME',         variant: 1, mirror: true  }, // 41
+      { format: 'SPIKE_FUNNEL',         variant: 1, mirror: false }, // 42
+      { format: 'COLOR_SHIFT_ARENA',    variant: 1, mirror: true  }, // 43
+      { format: 'GIANT_SAW_BRIDGE',     variant: 1, mirror: true  }, // 44
+      { format: 'MIRROR_FLOAT_SPRINGS', variant: 1, mirror: false }, // 45
+
+      // HELL (Levels 46-59)
+      { format: 'GOLD_COINS',           variant: 2, mirror: false }, // 46
+      { format: 'CANDLE_DUNGEON',       variant: 2, mirror: false }, // 47
+      { format: 'RED_OLIVE_PITS',       variant: 2, mirror: false }, // 48
+      { format: 'PILLAR_SLALOM',        variant: 2, mirror: false }, // 49
+      { format: 'MIRROR_CLONE_TOWER',   variant: 2, mirror: false }, // 50
+      { format: 'TARGET_CHIMNEY',       variant: 2, mirror: false }, // 51
+      { format: 'COIN_ZMAZE',           variant: 2, mirror: false }, // 52
+      { format: 'MIRROR_3FLOOR',        variant: 2, mirror: false }, // 53
+      { format: 'SPRING_HALLWAY',       variant: 2, mirror: false }, // 54
+      { format: 'PURPLE_WALL_HOP',      variant: 2, mirror: false }, // 55
+      { format: 'SAW_WHEEL_TUNNEL',     variant: 2, mirror: false }, // 56
+      { format: 'NARROW_ABYSS_BRIDGE',  variant: 2, mirror: false }, // 57
+      { format: 'MIRROR_SPRING_VAULT',  variant: 2, mirror: false }, // 58
+      { format: 'CALM_TROLL_PIT',       variant: 1, mirror: true  }, // 59
+
+      // GRAND FINALE (Level 60 — Source 21: Giant Horned Devil Boss!)
+      { format: 'DEVIL_BOSS',           variant: 0, mirror: false }  // 60
+    ];
+
+    // ================= DEVICE-LOCAL SAVE =================
+    let saveState = {
+      started: false,
+      locked: false,
+      playerName: 'PLAYER',
+      currentLevel: 0,
+      deaths: 0,
+      coins: 0,
+      completed: false,
+      startedAt: 0,
+      finishedAt: 0
+    };
+
+    function computeSig(s) {
+      const raw = `${s.started ? 1 : 0}|${s.playerName}|${s.currentLevel}|${s.deaths}|${s.coins}|${s.completed ? 1 : 0}|${s.startedAt}|LD60_V4`;
+      let h = 2166136261;
+      for (let i = 0; i < raw.length; i++) {
+        h ^= raw.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(36);
+    }
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p && p.sig === computeSig(p)) {
+          saveState = {
+            started: Boolean(p.started),
+            locked: Boolean(p.locked),
+            playerName: (p.playerName || 'PLAYER').toString().slice(0, 14),
+            currentLevel: Math.max(0, Math.min(TOTAL_LEVELS - 1, p.currentLevel | 0)),
+            deaths: Math.max(0, p.deaths | 0),
+            coins: Math.max(0, p.coins | 0),
+            completed: Boolean(p.completed),
+            startedAt: p.startedAt || Date.now(),
+            finishedAt: p.finishedAt || 0
+          };
+        } else if (p && p.started && !p.completed) {
+          saveState.started = true; saveState.locked = true;
+          saveState.playerName = (p.playerName || 'PLAYER').toString().slice(0, 14);
+          saveState.currentLevel = Math.max(0, Math.min(TOTAL_LEVELS - 1, p.currentLevel | 0));
+          saveState.deaths = Math.max(0, p.deaths | 0);
+          saveState.coins = Math.max(0, p.coins | 0);
+        }
+      } catch (e) {}
+    }
+
+    function persistSave() {
+      try {
+        const payload = { ...saveState };
+        payload.sig = computeSig(payload);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    // ================= DUAL LOUD AUDIO ENGINE (PCM WAV Pool + Web Audio + Hindi TTS) =================
+    let audioCtx = null;
+    let masterGain = null;
+    let muted = false;
+    let deathStreak = 0;
+    let levelDeaths = 0;
+    let voices = [];
+    let ttsState = 'unknown';
+    let isSpeaking = false;
+    let speakStartedAt = 0;
+    let queuedItem = null;
+    let startCheckTimer = null;
+    let safetyUnlockTimer = null;
+    let lastJumpVoiceAt = 0;
+    let lastBackVoiceAt = 0;
+    let lastDieVoiceAt = 0;
+    const shuffleBags = {};
+    const lastDialogueIdx = {};
+    const wavUrls = {};
+    const audioPools = {};
+    const poolIdx = {};
+    window.__activeUtt = null;
+
+    function makeWavUrl(durationSec, sampleFn, sr = 16000) {
+      const n = Math.floor(sr * durationSec);
+      const buffer = new ArrayBuffer(44 + n * 2);
+      const view = new DataView(buffer);
+      const ws = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      ws(0, 'RIFF'); view.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+      view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true);
+      view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+      ws(36, 'data'); view.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) {
+        let s = sampleFn(i / sr, i, durationSec);
+        if (s > 1) s = 1; else if (s < -1) s = -1;
+        view.setInt16(44 + i * 2, Math.floor(s * 32000), true);
+      }
+      return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+    }
+
+    function initWavSounds() {
+      if (wavUrls.jump) return;
+      try {
+        wavUrls.jump = makeWavUrl(0.15, (t, i, d) => {
+          const p = t / d, env = Math.sin(Math.min(1, p * 8) * Math.PI * 0.5) * Math.pow(1 - p, 1.3);
+          const ph = 2 * Math.PI * (380 * t + 2100 * t * t);
+          return (Math.sin(ph) * 0.75 + Math.sin(ph * 2) * 0.25) * env * 0.72;
+        });
+        wavUrls.spring = makeWavUrl(0.25, (t, i, d) => {
+          const p = t / d, env = Math.pow(1 - p, 1.05);
+          return Math.sin(2 * Math.PI * (360 + 780 * p + Math.sin(t * 70) * 55) * t * 0.65) * env * 0.78;
+        });
+        wavUrls.coin = makeWavUrl(0.22, (t, i, d) => {
+          const p = t / d, env = Math.pow(1 - p, 1.4);
+          const f = t < 0.08 ? 987 : 1318;
+          return (Math.sin(2 * Math.PI * f * t) * 0.7 + Math.sin(4 * Math.PI * f * t) * 0.25) * env * 0.65;
+        });
+        wavUrls.trap = makeWavUrl(0.13, (t, i, d) => {
+          const p = t / d;
+          return Math.sign(Math.sin(2 * Math.PI * (760 - 420 * p) * t)) * Math.pow(1 - p, 1.5) * 0.40;
+        });
+        wavUrls.dieHit = makeWavUrl(0.26, (t, i, d) => {
+          const p = t / d, env = Math.pow(1 - p, 1.2);
+          const rr = Math.sin(i * 12.9898) * 43758.5453; const n = (rr - Math.floor(rr)) * 2 - 1;
+          return (Math.sin(2 * Math.PI * (520 * (1 - p * 0.75)) * t) * 0.55 + n * 0.45) * env * 0.85;
+        });
+        wavUrls.cry = makeWavUrl(1.52, (t) => {
+          const segs = [
+            { s: 0.00, e: 0.34, f1: 760, f2: 520 },
+            { s: 0.36, e: 0.70, f1: 690, f2: 470 },
+            { s: 0.72, e: 1.08, f1: 610, f2: 390 },
+            { s: 1.10, e: 1.51, f1: 500, f2: 280 }
+          ];
+          for (const g of segs) {
+            if (t >= g.s && t <= g.e) {
+              const lt = (t - g.s) / (g.e - g.s);
+              const env = Math.sin(Math.min(1, lt * 6) * Math.PI * 0.5) * Math.pow(1 - lt, 0.75);
+              const f = g.f1 + (g.f2 - g.f1) * lt + Math.sin(t * 2 * Math.PI * 11) * 32;
+              const ph = 2 * Math.PI * f * t;
+              return (Math.sin(ph) * 0.55 + Math.sin(ph * 2) * 0.30 + Math.sin(ph * 3) * 0.15) * env * 0.88;
+            }
+          }
+          return 0;
+        });
+        wavUrls.fail = makeWavUrl(1.12, (t) => {
+          const notes = [
+            { s: 0.00, e: 0.24, f: 587 }, { s: 0.26, e: 0.50, f: 554 },
+            { s: 0.52, e: 0.76, f: 523 }, { s: 0.78, e: 1.11, f: 493, drop: 110 }
+          ];
+          for (const g of notes) {
+            if (t >= g.s && t <= g.e) {
+              const lt = (t - g.s) / (g.e - g.s);
+              const env = Math.sin(Math.min(1, lt * 10) * Math.PI * 0.5) * Math.pow(1 - lt, 0.65);
+              const f = g.f - (g.drop ? g.drop * lt : 0) + (g.drop ? Math.sin(t * 2 * Math.PI * 9) * 14 : 0);
+              const ph = 2 * Math.PI * f * t;
+              return (Math.sin(ph) * 0.5 + Math.sin(ph * 2) * 0.32 + Math.sin(ph * 3) * 0.18) * env * 0.86;
+            }
+          }
+          return 0;
+        });
+        wavUrls.back = makeWavUrl(0.28, (t, i, d) => {
+          const p = t / d, f = p < 0.5 ? (920 - 800 * p) : (520 + 680 * (p - 0.5));
+          return Math.sin(2 * Math.PI * f * t) * Math.sin(p * Math.PI) * 0.72;
+        });
+        wavUrls.win = makeWavUrl(0.62, (t) => {
+          const notes = [{ s: 0.0, e: 0.14, f: 587 }, { s: 0.14, e: 0.28, f: 740 }, { s: 0.28, e: 0.61, f: 880 }];
+          for (const g of notes) {
+            if (t >= g.s && t <= g.e) {
+              const lt = (t - g.s) / (g.e - g.s);
+              const env = Math.sin(Math.min(1, lt * 14) * Math.PI * 0.5) * Math.pow(1 - lt, 0.8);
+              const ph = 2 * Math.PI * g.f * t;
+              return (Math.sin(ph) * 0.65 + Math.sin(ph * 2) * 0.25 + Math.sin(ph * 3) * 0.10) * env * 0.82;
+            }
+          }
+          return 0;
+        });
+        wavUrls.crush = makeWavUrl(0.20, (t, i, d) => {
+          const p = t / d, env = Math.pow(1 - p, 1.8);
+          const rr = Math.sin(i * 9.13) * 19381.1; const n = (rr - Math.floor(rr)) * 2 - 1;
+          return (Math.sin(2 * Math.PI * (240 - 110 * p) * t) * 0.65 + n * 0.35) * env * 0.85;
+        });
+        wavUrls.dart = makeWavUrl(0.09, (t, i, d) => {
+          const p = t / d;
+          return Math.sin(2 * Math.PI * (960 - 520 * p) * t) * Math.pow(1 - p, 1.5) * 0.35;
+        });
+        wavUrls.roar = makeWavUrl(0.95, (t, i, d) => {
+          const p = t / d, env = Math.sin(Math.min(1, p * 5) * Math.PI * 0.5) * Math.pow(1 - p, 0.85);
+          const f = 140 - 55 * p + Math.sin(t * 28) * 16;
+          return (Math.sign(Math.sin(2 * Math.PI * f * t)) * 0.45 + Math.sin(2 * Math.PI * (f * 2.1) * t) * 0.4) * env * 0.80;
+        });
+
+        for (const k of Object.keys(wavUrls)) {
+          const size = (k === 'coin' || k === 'jump' || k === 'dart') ? 3 : 2;
+          audioPools[k] = [];
+          poolIdx[k] = 0;
+          for (let j = 0; j < size; j++) {
+            const a = new Audio(wavUrls[k]);
+            a.preload = 'auto'; a.volume = 1.0;
+            audioPools[k].push(a);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function ensureAudioBus() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -12; comp.ratio.value = 6;
+          masterGain = audioCtx.createGain(); masterGain.gain.value = 1.5;
+          masterGain.connect(comp); comp.connect(audioCtx.destination);
+        }
+        return audioCtx;
+      } catch (e) { return null; }
+    }
+
+    function unlockAudio() {
+      initWavSounds();
+      const ac = ensureAudioBus();
+      if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+      if ('speechSynthesis' in window) {
+        refreshVoices();
+        try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
+      }
+    }
+
+    function playFallbackTone(f1, f2, dur, vol = 0.30) {
+      if (muted) return;
+      const ac = ensureAudioBus();
+      if (!ac || !masterGain) return;
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      const t0 = ac.currentTime, osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f1, t0);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t0 + dur);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(g); g.connect(masterGain); osc.start(t0); osc.stop(t0 + dur + 0.02);
+    }
+
+    function playWav(name, vol = 1.0, ff1 = 520, ff2 = 260, fd = 0.14) {
+      if (muted) return;
+      initWavSounds();
+      const pool = audioPools[name];
+      if (pool && pool.length) {
+        try {
+          const i = poolIdx[name] % pool.length;
+          poolIdx[name] = i + 1;
+          const el = pool[i];
+          el.volume = Math.max(0, Math.min(1, vol));
+          el.currentTime = 0;
+          const pr = el.play();
+          if (pr && typeof pr.catch === 'function') pr.catch(() => playFallbackTone(ff1, ff2, fd, vol * 0.42));
+          return;
+        } catch (e) {}
+      }
+      playFallbackTone(ff1, ff2, fd, vol * 0.42);
+    }
+
+    const sfx = {
+      jump:   () => playWav('jump',   0.75, 420, 880, 0.14),
+      spring: () => playWav('spring', 0.88, 380, 1120, 0.22),
+      coin:   () => playWav('coin',   0.72, 987, 1318, 0.18),
+      dart:   () => playWav('dart',   0.42, 920, 440, 0.09),
+      trap:   () => playWav('trap',   0.70, 720, 340, 0.12),
+      back:   () => playWav('back',   0.82, 820, 420, 0.22),
+      crush:  () => playWav('crush',  0.90, 260, 110, 0.18),
+      dieHit: () => playWav('dieHit', 0.94, 520, 140, 0.22),
+      cry:    () => playWav('cry',    1.00, 680, 320, 0.85),
+      fail:   () => playWav('fail',   0.98, 560, 390, 0.70),
+      roar:   () => playWav('roar',   0.90, 180, 80, 0.65),
+      win:    () => playWav('win',    0.92, 587, 880, 0.45)
+    };
+
+    function refreshVoices() {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        const list = window.speechSynthesis.getVoices();
+        if (list && list.length) voices = list;
+      } catch (e) {}
+    }
+    if ('speechSynthesis' in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    function chooseBestVoice() {
+      refreshVoices();
+      const all = voices || [];
+      if (!all.length) return { voice: null, useHindi: true, lang: 'hi-IN' };
+      const find = (re, localOnly) =>
+        all.find((v) => (!localOnly || v.localService) && (re.test(v.lang || '') || re.test(v.name || '')));
+      let v = find(/^hi[-_]?IN/i, true) || find(/^hi([-_]|$)|hindi/i, true);
+      if (v) return { voice: v, useHindi: true, lang: v.lang || 'hi-IN' };
+      v = find(/^en[-_]?IN/i, true) || find(/^en[-_]/i, true);
+      if (v) return { voice: v, useHindi: false, lang: v.lang || 'en-IN' };
+      v = find(/^hi[-_]?IN/i, false) || find(/^hi([-_]|$)|hindi/i, false);
+      if (v) return { voice: v, useHindi: true, lang: v.lang || 'hi-IN' };
+      v = find(/^en[-_]?IN/i, false) || find(/^en[-_]/i, false);
+      if (v) return { voice: v, useHindi: false, lang: v.lang || 'en-US' };
+      v = all.find((x) => x.default) || all[0];
+      return { voice: v, useHindi: /^hi/i.test(v.lang || ''), lang: v.lang || 'hi-IN' };
+    }
+
+    // Complete voice-only meme & gaming dialogue bank (ZERO text popups on screen!)
+    const DIALOGUES = {
+      start: [
+        { hi: 'पुष्पा, झुकेगा नहीं साला!', en: 'Pushpa, jhukega nahi saala!', rate: 0.98, pitch: 0.92 },
+        { hi: 'स्वागत है! साठ सबसे खतरनाक लेवल शुरू हो रहे हैं! हवा टाइट होने वाली है!', en: 'Welcome! Sixty hardcore levels begin now!', rate: 1.0, pitch: 0.98 }
+      ],
+      bossStart: [
+        { hi: 'अरे भाई भाई भाई! अब असली बॉस आ गया! सिस्टम हैंग हो जाएगा!', en: 'Final devil boss is here! Brace yourself!', rate: 0.98, pitch: 0.92 }
+      ],
+      dieFunny: [
+        { hi: 'अरे कहना क्या चाहते हो?', en: 'Arre kehna kya chahte ho?', rate: 1.03, pitch: 1.12 },
+        { hi: 'गलती से मिस्टेक हो गया।', en: 'Galti se mistake ho gaya.', rate: 1.02, pitch: 1.06 },
+        { hi: 'आ गया स्वाद!', en: 'Aa gaya swaad!', rate: 1.04, pitch: 1.14 },
+        { hi: 'ये तो धोती खोल रहा है!', en: 'Ye to dhoti khol raha hai!', rate: 1.05, pitch: 1.16 },
+        { hi: 'ये क्या बवासीर बना दिए हो?', en: 'Ye kya bawasir bana diye ho?', rate: 1.02, pitch: 1.08 },
+        { hi: 'अरे भाई भाई भाई!', en: 'Arre bhai bhai bhai!', rate: 1.10, pitch: 1.18 },
+        { hi: 'सिस्टम हैंग हो गया है भाई!', en: 'System hang ho gaya hai bhai!', rate: 1.04, pitch: 1.04 },
+        { hi: 'ये बंदा है या चलता-फिरता बॉट?', en: 'Ye banda hai ya chalta firta bot?', rate: 1.05, pitch: 1.06 },
+        { hi: 'अच्छा जी, बहुत तेज हो रहे हो!', en: 'Accha ji, bohot tez ho rahe ho!', rate: 1.04, pitch: 1.14 },
+        { hi: 'लॉबी में मिल बेटा!', en: 'Lobby mein mil beta!', rate: 1.00, pitch: 0.96 },
+        { hi: 'खत्म! टाटा! बाय बाय! गया!', en: 'Khatam! Tata! Bye bye! Gone!', rate: 1.02, pitch: 1.02 },
+        { hi: 'हे भगवान, उठा ले रे बाबा! ये कैसा धोखा था!', en: 'Oh god lift me up! What a betrayal!', rate: 0.98, pitch: 1.15 },
+        { hi: 'बाप रे! अम्मी बचा लो, ये गेम मेरे पीछे पड़ गया!', en: 'Oh mom save me! This game is after me!', rate: 1.08, pitch: 1.22 },
+        { hi: 'भाई सच में, दिमाग का दही हो गया मेरा!', en: 'Seriously bro, my brain exploded!', rate: 1.02, pitch: 1.12 }
+      ],
+      dieCry: [
+        { hi: 'ये दुख काहे खत्म नहीं होता बे?', en: 'Ye dukh kaahe khatam nahi hota be?', rate: 0.93, pitch: 1.24 },
+        { hi: 'मोये मोये!', en: 'Moye moye!', rate: 0.88, pitch: 1.32 },
+        { hi: 'ओ भाई! मारो मुझे मारो!', en: 'O bhai! Maaro mujhe maaro!', rate: 1.08, pitch: 1.28 },
+        { hi: 'मैं तो थक गया भाई साहब!', en: 'Main to thak gaya bhai sahab!', rate: 0.92, pitch: 1.12 },
+        { hi: 'हाय रब्बा! ऊँ ऊँ ऊँ! मुझे घर जाना है, कोई बचा लो!', en: 'Waaah waaah! I want to go home!', rate: 0.92, pitch: 1.38 },
+        { hi: 'रुला दिया इस गेम ने! हाथ जोड़ के माफ़ी मांगता हूँ!', en: 'This game made me cry! Spare me!', rate: 0.94, pitch: 1.30 },
+        { hi: 'दिल टूट गया मेरा! एक और बार मर गया! हाय माँ!', en: 'My heart broke! Died again! Waaah!', rate: 0.92, pitch: 1.40 }
+      ],
+      jump: [
+        { hi: 'उछल!', en: 'Hop!', rate: 1.18, pitch: 1.25 },
+        { hi: 'ओए होए!', en: 'Oye hoye!', rate: 1.15, pitch: 1.18 },
+        { hi: 'कूद जा भाई!', en: 'Jump bro!', rate: 1.16, pitch: 1.12 },
+        { hi: 'बचके!', en: 'Watch out!', rate: 1.18, pitch: 1.15 }
+      ],
+      back: [
+        { hi: 'कंट्रोल उदय कंट्रोल!', en: 'Control Uday control!', rate: 1.04, pitch: 1.12 },
+        { hi: 'रुको जरा, सब्र करो!', en: 'Ruko zara, sabr karo!', rate: 0.98, pitch: 1.04 },
+        { hi: 'हमारा टाइम आएगा!', en: 'Hamara time aayega!', rate: 1.02, pitch: 1.02 },
+        { hi: 'रिवाइंड! इस बार गलती नहीं होगी भाई!', en: 'Rewind! No mistake this time!', rate: 1.04, pitch: 1.12 }
+      ],
+      win: [
+        { hi: 'शाबाश बेटा, बहुत बढ़िया!', en: 'Shabash beta, bohot badhiya!', rate: 1.04, pitch: 1.06 },
+        { hi: 'इतनी खुशी मुझे आज तक नहीं हुई!', en: 'Itni khushi mujhe aaj tak nahi hui!', rate: 1.06, pitch: 1.16 },
+        { hi: 'वाह! क्या सीन है!', en: 'Waah! Kya scene hai!', rate: 1.04, pitch: 1.08 },
+        { hi: 'पुष्पा, झुकेगा नहीं साला!', en: 'Pushpa, jhukega nahi saala!', rate: 0.96, pitch: 0.90 },
+        { hi: 'बाप को मत सिखा!', en: 'Baap ko mat sikha!', rate: 1.00, pitch: 0.94 },
+        { hi: 'हेडशॉट मार दिया! अब बोल बेटा!', en: 'Headshot maar diya! Ab bol beta!', rate: 1.06, pitch: 1.04 },
+        { hi: 'दुश्मन गया तेल लेने!', en: 'Dushman gaya tel lene!', rate: 1.06, pitch: 1.08 },
+        { hi: 'नूब समझा था क्या?', en: 'Noob samjha tha kya?', rate: 1.02, pitch: 0.98 },
+        { hi: 'लॉबी में मिल बेटा!', en: 'Lobby mein mil beta!', rate: 1.00, pitch: 0.96 }
+      ],
+      gamingWin: [
+        { hi: 'हेडशॉट मार दिया! अब बोल बेटा!', en: 'Headshot maar diya! Ab bol beta!', rate: 1.06, pitch: 1.04 },
+        { hi: 'दुश्मन गया तेल लेने!', en: 'Dushman gaya tel lene!', rate: 1.06, pitch: 1.08 },
+        { hi: 'नूब समझा था क्या?', en: 'Noob samjha tha kya?', rate: 1.02, pitch: 0.98 },
+        { hi: 'लॉबी में मिल बेटा!', en: 'Lobby mein mil beta!', rate: 1.00, pitch: 0.96 },
+        { hi: 'बाप को मत सिखा!', en: 'Baap ko mat sikha!', rate: 1.00, pitch: 0.94 },
+        { hi: 'पुष्पा, झुकेगा नहीं साला!', en: 'Pushpa, jhukega nahi saala!', rate: 0.96, pitch: 0.90 }
+      ],
+      locked: [
+        { hi: 'साठ लेवल पूरे किए बिना शुरू से नहीं जा सकते भाई!', en: 'Locked until all sixty levels are cleared!', rate: 1.0, pitch: 1.02 },
+        { hi: 'रुको जरा, सब्र करो!', en: 'Ruko zara, sabr karo!', rate: 0.98, pitch: 1.04 },
+        { hi: 'बाप को मत सिखा!', en: 'Baap ko mat sikha!', rate: 1.00, pitch: 0.94 }
+      ],
+      fakeDoor: [
+        { hi: 'ये तो धोती खोल रहा है!', en: 'Ye to dhoti khol raha hai!', rate: 1.05, pitch: 1.16 },
+        { hi: 'अच्छा जी, बहुत तेज हो रहे हो!', en: 'Accha ji, bohot tez ho rahe ho!', rate: 1.04, pitch: 1.14 },
+        { hi: 'गलती से मिस्टेक हो गया।', en: 'Galti se mistake ho gaya.', rate: 1.02, pitch: 1.06 }
+      ]
+    };
+
+    function pickLine(category) {
+      const list = DIALOGUES[category];
+      if (!list || !list.length) return null;
+      if (list.length === 1) return list[0];
+      if (!shuffleBags[category] || shuffleBags[category].length === 0) {
+        const bag = list.map((_, i) => i);
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
+        }
+        if (bag[bag.length - 1] === lastDialogueIdx[category]) {
+          const sw = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = sw;
+        }
+        shuffleBags[category] = bag;
+      }
+      const idx = shuffleBags[category].pop();
+      lastDialogueIdx[category] = idx;
+      return list[idx];
+    }
+
+    function clearSpeechTimers() {
+      if (startCheckTimer) { clearTimeout(startCheckTimer); startCheckTimer = null; }
+      if (safetyUnlockTimer) { clearTimeout(safetyUnlockTimer); safetyUnlockTimer = null; }
+    }
+
+    function finishSpeakingAndNext() {
+      clearSpeechTimers();
+      isSpeaking = false;
+      window.__activeUtt = null;
+      if (queuedItem && !muted) {
+        const next = queuedItem; queuedItem = null;
+        speakComplete(next.category, next.line, false, false);
+      }
+    }
+
+    function unstickTtsIfNeeded() {
+      if (!isSpeaking || !('speechSynthesis' in window)) return;
+      if ((performance.now() - speakStartedAt) > 2600 && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+        finishSpeakingAndNext();
+      }
+    }
+
+    function playMemeWavForCategory(category) {
+      if (category === 'dieCry') sfx.cry();
+      else if (category === 'dieFunny' || category === 'fakeDoor') sfx.fail();
+      else if (category === 'bossStart') sfx.roar();
+    }
+
+    function speakComplete(category, line, allowQueue = true, priority = false) {
+      if (!line || muted) return;
+      unstickTtsIfNeeded();
+      if (isSpeaking) {
+        if (allowQueue && (priority || !queuedItem)) queuedItem = { category, line };
+        return;
+      }
+      if (!('speechSynthesis' in window) || ttsState === 'blocked') {
+        playMemeWavForCategory(category);
+        isSpeaking = true; speakStartedAt = performance.now();
+        safetyUnlockTimer = setTimeout(finishSpeakingAndNext, category === 'dieCry' ? 1550 : 950);
+        return;
+      }
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        const choice = chooseBestVoice();
+        const text = choice.useHindi ? line.hi : line.en;
+        const utt = new SpeechSynthesisUtterance(text);
+        if (choice.voice) utt.voice = choice.voice;
+        if (choice.lang) utt.lang = choice.lang;
+        utt.rate = line.rate || 1.02;
+        utt.pitch = line.pitch || 1.05;
+        utt.volume = 1.0;
+
+        let started = false, wavPlayed = false;
+        isSpeaking = true; speakStartedAt = performance.now();
+        window.__activeUtt = utt;
+
+        utt.onstart = () => {
+          started = true; ttsState = 'ok';
+          if (startCheckTimer) { clearTimeout(startCheckTimer); startCheckTimer = null; }
+        };
+        utt.onend = () => finishSpeakingAndNext();
+        utt.onerror = (ev) => {
+          const err = ev && ev.error ? ev.error : '';
+          if (err === 'synthesis-unavailable' || err === 'not-allowed') ttsState = 'blocked';
+          if (!started && !wavPlayed) { wavPlayed = true; playMemeWavForCategory(category); }
+          finishSpeakingAndNext();
+        };
+        startCheckTimer = setTimeout(() => {
+          if (!started && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+            if (ttsState !== 'ok') ttsState = 'blocked';
+            if (!wavPlayed) { wavPlayed = true; playMemeWavForCategory(category); }
+            finishSpeakingAndNext();
+          }
+        }, ttsState === 'ok' ? 950 : 1450);
+        safetyUnlockTimer = setTimeout(() => { if (isSpeaking) finishSpeakingAndNext(); }, Math.max(7500, text.length * 165));
+        window.speechSynthesis.speak(utt);
+      } catch (e) {
+        ttsState = 'blocked';
+        playMemeWavForCategory(category);
+        isSpeaking = true; speakStartedAt = performance.now();
+        safetyUnlockTimer = setTimeout(finishSpeakingAndNext, 1100);
+      }
+    }
+
+    function triggerVoice(category) {
+      unstickTtsIfNeeded();
+      const now = performance.now();
+      if (category === 'jump') {
+        if (isSpeaking || queuedItem || now - lastJumpVoiceAt < 3000) return;
+        lastJumpVoiceAt = now; speakComplete('jump', pickLine('jump'), false, false);
+      } else if (category === 'back') {
+        if (now - lastBackVoiceAt < 1800) return;
+        lastBackVoiceAt = now; speakComplete('back', pickLine('back'), true, false);
+      } else if (category === 'dieCry' || category === 'dieFunny') {
+        if (now - lastDieVoiceAt < 1400) return;
+        lastDieVoiceAt = now; speakComplete(category, pickLine(category), true, true);
+      } else {
+        speakComplete(category, pickLine(category), true, true);
+      }
+    }
+
+    // Offscreen cached sandstone / brick pixel textures matching uploaded dungeon photos
+    const textureCache = {};
+    function getTexturePattern(kind, baseColor, darkColor) {
+      const key = `${kind}_${baseColor}_${darkColor}`;
+      if (textureCache[key]) return textureCache[key];
+      const off = document.createElement('canvas');
+      off.width = 32; off.height = 32;
+      const octx = off.getContext('2d');
+      octx.fillStyle = baseColor; octx.fillRect(0, 0, 32, 32);
+      if (kind === 'sand') {
+        const specks = [[2,3],[10,1],[18,5],[26,2],[6,11],[14,9],[22,13],[30,10],[4,19],[12,21],[20,17],[28,23],[8,27],[16,29],[24,26],[2,28]];
+        octx.fillStyle = darkColor;
+        for (const [x, y] of specks) octx.fillRect(x, y, 3, 3);
+        octx.fillStyle = 'rgba(255,240,180,0.22)';
+        for (let i = 0; i < specks.length; i += 2) octx.fillRect((specks[i][0] + 5) % 30, (specks[i][1] + 4) % 30, 2, 2);
+      } else {
+        octx.fillStyle = darkColor;
+        octx.fillRect(0, 0, 32, 2); octx.fillRect(0, 16, 32, 2);
+        octx.fillRect(0, 0, 2, 16); octx.fillRect(16, 16, 2, 16);
+        octx.fillStyle = 'rgba(255,220,150,0.12)';
+        octx.fillRect(4, 4, 12, 4); octx.fillRect(20, 20, 10, 4);
+      }
+      const pat = ctx.createPattern(off, 'repeat');
+      textureCache[key] = pat;
+      return pat;
+    }
+
+    // ================= 60-LEVEL PHOTO-INSPIRED BUILDER =================
+    function buildLevel(idx) {
+      const spec = LEVEL_MANIFEST[idx];
+      const rng = createRng(777001 + idx * 14983);
+      const lin = idx / (TOTAL_LEVELS - 1);
+      // Hard right from Level 1 (0.28) all the way to Demon Boss (1.00)
+      const diff = 0.28 + lin * 0.72;
+      const v = spec.variant;
+      const mirror = spec.mirror;
+      const format = spec.format;
+      const baseTheme = THEMES[format];
+
+      const hShift = v === 0 ? 0 : (v === 1 ? 14 : -14);
+      const lShift = v === 0 ? 0 : (v === 1 ? -3 : -5);
+      const theme = {
+        ...baseTheme,
+        bg: hShift ? shiftHex(baseTheme.bg, hShift, lShift) : baseTheme.bg,
+        solid: hShift ? shiftHex(baseTheme.solid, hShift * 0.6, lShift * 0.4) : baseTheme.solid,
+        dark: hShift ? shiftHex(baseTheme.dark, hShift * 0.6, lShift * 0.4) : baseTheme.dark,
+        devilBg: hShift ? shiftHex(baseTheme.devilBg, hShift * 0.5, 0) : baseTheme.devilBg
+      };
+
+      const mxRect = (x, w) => (mirror ? W - x - w : x);
+      const mxPt = (x) => (mirror ? W - x : x);
+      const mxDir = (d) => (mirror ? -d : d);
+      const pxL = (p) => (mirror ? W - (p.x + p.w / 2) : p.x + p.w / 2);
+      const pLead = (p) => (mirror ? W - p.x : p.x + p.w);
+
+      const lvl = {
+        idx, diff, lin, mirror, format, variant: v, theme,
+        tierName: getTierName(idx),
+        spawn: { x: 24, y: 240 },
+        door: { x: 740, y: 226, w: 30, h: 44, moving: false, targetX: 740, bob: false },
+        fakeDoors: [],
+        platforms: [],
+        spikes: [],
+        springs: [],
+        shooters: [],
+        bullets: [],
+        bombs: [],
+        crushers: [], // standard or waffle-grid
+        saws: [],     // gear | roll | wheel | dome
+        boulders: [], // giant rolling boulders
+        coins: [],
+        obbs: [],
+        reverseZones: [],
+        windZones: [],
+        mirrorClone: false,
+        bossMode: false,
+        devilEyes: { tx: 400, ty: 200, roar: 0 },
+        triggers: [],
+        time: 0
+      };
+
+      let uid = 0;
+      const nid = (p) => `${p}_${uid++}`;
+      const setSpawn = (x, y) => { lvl.spawn = { x: mxRect(x, 14), y }; };
+      const setDoor = (x, y, w = 30, h = 44, targetX = x, attachId = null, oy = 0) => {
+        lvl.door = { x: mxRect(x, w), y, w, h, moving: false, targetX: mxRect(targetX, w), attachId, oy };
+      };
+      const addFakeDoor = (x, y, w = 28, h = 44) => { lvl.fakeDoors.push({ x: mxRect(x, w), y, w, h, popped: false }); };
+      const addCoin = (x, y) => { lvl.coins.push({ x: mxPt(x), y, r: 9, collected: false, phase: rng() * 6.28 }); };
+
+      const addPlat = (p) => {
+        const pl = {
+          id: p.id || nid('pl'),
+          x: mxRect(p.x, p.w),
+          y: p.y, w: p.w, h: p.h,
+          prevX: 0, prevY: p.y,
+          kind: p.kind || 'solid', // solid | fall | oneway | dashed | blink | piston | orb
+          triggered: false, falling: false, delay: 0, vy: 0,
+          moving: false,
+          targetX: mxRect(p.targetX !== undefined ? p.targetX : p.x, p.w),
+          targetY: p.targetY !== undefined ? p.targetY : p.y,
+          moveSpeed: p.moveSpeed || 240,
+          blinkPeriod: p.blinkPeriod || 2.0,
+          blinkDuty: p.blinkDuty || 0.56,
+          blinkPhase: p.blinkPhase || 0,
+          blinkSolid: true, blinkWarn: false,
+          pistonBaseY: p.y, pistonAmp: p.pistonAmp || 30, pistonSpeed: p.pistonSpeed || 1.6,
+          color: p.color || null,
+          darkColor: p.darkColor || null,
+          crackHint: Boolean(p.crackHint),
+          noMirror: Boolean(p.noMirror)
+        };
+        pl.prevX = pl.x; pl.prevY = pl.y;
+        lvl.platforms.push(pl);
+        return pl;
+      };
+
+      const addSpike = (sp) => {
+        const obj = {
+          rawX: sp.x,
+          ...sp,
+          x: mxRect(sp.x, sp.w),
+          targetX: sp.targetX !== undefined ? mxRect(sp.targetX, sp.w) : undefined,
+          dir: (sp.dir === 'left' || sp.dir === 'right') ? (mirror ? (sp.dir === 'left' ? 'right' : 'left') : sp.dir) : (sp.dir || 'up'),
+          h: sp.h !== undefined ? sp.h : (sp.fullH || 12),
+          w: sp.w !== undefined ? sp.w : (sp.fullW || 12),
+          fullH: sp.fullH !== undefined ? sp.fullH : (sp.h || 12),
+          fullW: sp.fullW !== undefined ? sp.fullW : (sp.w || 12),
+          baseY: sp.baseY !== undefined ? sp.baseY : (sp.dir === 'down' ? sp.y : sp.y + (sp.fullH || 12)),
+          candle: Boolean(sp.candle),
+          pixel: Boolean(sp.pixel),
+          red: Boolean(sp.red || theme.redSpikes),
+          blinkPeriod: sp.blinkPeriod || 0,
+          blinkPhase: sp.blinkPhase || 0,
+          lit: true
+        };
+        lvl.spikes.push(obj);
+        return obj;
+      };
+
+      const addSpring = (host, ox, oy, w, h, vel = SPRING_VEL, onBounce = null) => {
+        const mappedOx = mirror ? (host.w - ox - w) : ox;
+        const s = { attachId: host.id, ox: mappedOx, oy, x: host.x + mappedOx, y: host.y + oy, w, h, vel, anim: 0, onBounce };
+        lvl.springs.push(s);
+        return s;
+      };
+
+      const addShooter = (sh) => lvl.shooters.push({ ...sh, x: mxPt(sh.x), dir: mxDir(sh.dir) });
+      const addBomb = (b) => lvl.bombs.push({ ...b, x: mxPt(b.x), restY: b.y, state: 'idle', vy: 0, timer: 0 });
+      const addCrusher = (cr) => {
+        const mapped = { ...cr, x: mxRect(cr.x, cr.w), restY: cr.y, state: 'idle', timer: 0, vy: 0 };
+        if (cr.patrol) {
+          const a = mxRect(cr.minX, cr.w), b = mxRect(cr.maxX, cr.w);
+          mapped.minX = Math.min(a, b); mapped.maxX = Math.max(a, b);
+          mapped.dir = mxDir(cr.dir);
+        }
+        lvl.crushers.push(mapped);
+      };
+      const addSaw = (sw) => lvl.saws.push({
+        ...sw,
+        x: mxPt(sw.x),
+        minX: sw.minX !== undefined ? Math.min(mxPt(sw.minX), mxPt(sw.maxX)) : undefined,
+        maxX: sw.maxX !== undefined ? Math.max(mxPt(sw.minX), mxPt(sw.maxX)) : undefined,
+        dir: sw.dir !== undefined ? mxDir(sw.dir) : 1
+      });
+      const addBoulder = (bd) => lvl.boulders.push({
+        ...bd,
+        x: mxPt(bd.x),
+        dropX: mxPt(bd.dropX),
+        dir: mxDir(bd.dir),
+        startX: mxPt(bd.x), startY: bd.y, vx: 0, vy: 0, dropped: false, angle: 0
+      });
+      const addWind = (x, w, force) => lvl.windZones.push({ x: mxRect(x, w), w, force: mxDir(force) });
+      const addRev = (x, w, alpha = 0.08) => lvl.reverseZones.push({ x: mxRect(x, w), w, alpha });
+
+      // ============ 1. CALM_TROLL_PIT (Source 32: 49828.png) ============
+      if (format === 'CALM_TROLL_PIT') {
+        addPlat({ x: 0, y: 60, w: W, h: 86 });   // top outer frame
+        addPlat({ x: 0, y: 60, w: 64, h: 390 });  // left wall
+        addPlat({ x: 736, y: 60, w: 64, h: 390 }); // right wall
+
+        if (v === 0) {
+          // Level 1: Iconic calm room -> floor widens into trap pit + pop spike + cheeky door shift!
+          setSpawn(118, 294);
+          setDoor(632, 274, 30, 44, 678);
+          addPlat({ x: 64, y: 318, w: 300, h: 132 });
+          const fakeEdge = addPlat({ x: 364, y: 318, w: 28, h: 132, kind: 'fall' });
+          const fakeMid = addPlat({ x: 392, y: 318, w: 62, h: 132, kind: 'fall' });
+          addPlat({ x: 454, y: 318, w: 282, h: 132 });
+          const pitPop = addSpike({ x: 545, y: 318, w: 26, h: 0, fullH: 13, dir: 'up', baseY: 318, active: false, popSpeed: 290 });
+          lvl.triggers.push((p) => {
+            const lx = pxL(p);
+            if (!fakeMid.triggered && lx > 330) { fakeMid.triggered = true; fakeMid.delay = 0.06; sfx.trap(); }
+            if (!fakeEdge.triggered && lx > 362) { fakeEdge.triggered = true; fakeEdge.delay = 0.08; sfx.trap(); }
+            if (!pitPop.active && lx > 495) { pitPop.active = true; sfx.trap(); }
+            if (!lvl.door.moving && lx > 590) { lvl.door.moving = true; sfx.trap(); }
+          });
+        } else {
+          // Level 59: Hell triple-pit calm fakeout + reverse + fast sliding spike!
+          setSpawn(96, 294);
+          setDoor(652, 274, 30, 44, 694);
+          addFakeDoor(304, 274, 28, 44);
+          addPlat({ x: 64, y: 318, w: 126, h: 132 });
+          const f1 = addPlat({ x: 190, y: 318, w: 72, h: 132, kind: 'fall' });
+          addPlat({ x: 262, y: 318, w: 112, h: 132 });
+          const f2 = addPlat({ x: 374, y: 318, w: 80, h: 132, kind: 'fall' });
+          addPlat({ x: 454, y: 318, w: 282, h: 132 });
+          addRev(265, 190, 0.07);
+          const sp = addSpike({ x: 604, y: 305, w: 32, h: 13, dir: 'up', sliding: false, slideSpeed: 330, targetX: 468 });
+          const ceil = addSpike({ x: 472, y: 146, w: 110, h: 0, fullH: 26, dir: 'down', baseY: 146, active: false, popSpeed: 320 });
+          lvl.triggers.push((p) => {
+            const lx = pxL(p);
+            if (!f1.triggered && lx > 165) { f1.triggered = true; f1.delay = 0.05; sfx.trap(); }
+            if (!f2.triggered && lx > 348) { f2.triggered = true; f2.delay = 0.05; sfx.trap(); }
+            if (!sp.sliding && lx > 450) { sp.sliding = true; sfx.trap(); }
+            if (!ceil.active && lx > 480) { ceil.active = true; sfx.trap(); }
+            if (!lvl.door.moving && lx > 610) { lvl.door.moving = true; sfx.trap(); }
+          });
+        }
+      }
+
+      // ============ 2. GOLD_COINS (Source 1: 49859.jpg) ============
+      else if (format === 'GOLD_COINS') {
+        // Full spike abyss underneath
+        addPlat({ x: 0, y: 406, w: W, h: 44 });
+        addSpike({ x: 0, y: 393, w: W, h: 13, dir: 'up' });
+        const ys = v === 0 ? [276, 276, 276, 276] : (v === 1 ? [286, 260, 286, 258, 282] : [296, 260, 294, 248, 280]);
+        setSpawn(26, ys[0] - 24);
+        const n = ys.length;
+        const gap = v === 0 ? 74 : (v === 1 ? 66 : 62);
+        const bw = Math.floor((W - gap * (n - 1)) / n);
+        const popSpikes = [];
+        for (let i = 0; i < n; i++) {
+          const bx = i * (bw + gap);
+          const pl = addPlat({ x: bx, y: ys[i], w: (i === n - 1) ? (W - bx) : bw, h: 102 });
+          if (i < n - 1) {
+            // Edge spike strip (leaving generous safe landing pad >= 44px!)
+            addSpike({ x: bx + bw - 34, y: ys[i] - 12, w: 30, h: 12, dir: 'up', pixel: true });
+            // Tempting Gold Coin arc over gap!
+            addCoin(bx + bw + gap / 2, Math.min(ys[i], ys[i + 1]) - 52);
+            addCoin(bx + bw - 18, ys[i] - 32);
+            if (v === 2 && i === 2) {
+              pl.kind = 'fall';
+              lvl.triggers.push((p) => { if (!pl.triggered && pLead(p) > bx + 18) { pl.triggered = true; pl.delay = 0.24; sfx.trap(); } });
+            }
+          }
+          if (v >= 1 && i === 1) {
+            const ps = addSpike({ x: bx + 18, y: ys[i], w: 22, h: 0, fullH: 12, dir: 'up', baseY: ys[i], active: false, popSpeed: 280 });
+            popSpikes.push({ ps, trigX: bx - 40 });
+          }
+          if (v === 2 && i === 3) { addBomb({ x: bx + bw / 2, y: 128, r: 12, phase: 0.3, trigLx: bx - 30, fallDelay: 0.14 }); addFakeDoor(bx + 12, ys[i] - 44, 26, 44); }
+        }
+        setDoor(W - 54, ys[n - 1] - 44, 30, 44, v === 2 ? W - 36 : W - 54);
+        lvl.triggers.push((p) => {
+          const lx = pxL(p);
+          for (const o of popSpikes) if (!o.ps.active && lx > o.trigX) { o.ps.active = true; sfx.trap(); }
+          for (const b of lvl.bombs) if (b.state === 'idle' && lx > b.trigLx) { b.state = 'wobble'; b.timer = b.fallDelay; sfx.trap(); }
+          if (v === 2 && !lvl.door.moving && lx > W - 110) { lvl.door.moving = true; sfx.trap(); }
+        });
+      }
+
+      // ============ 3. CANDLE_DUNGEON (Source 2: 49858.webp) ============
+      else if (format === 'CANDLE_DUNGEON') {
+        // Outer stone frame + full spiky ceiling
+        addPlat({ x: 0, y: 60, w: W, h: 18 });
+        addSpike({ x: 64, y: 78, w: W - 128, h: 12, dir: 'down' });
+        addPlat({ x: 0, y: 60, w: 64, h: 390 });
+        addPlat({ x: 736, y: 60, w: 64, h: 390 });
+
+        // Upper shelf (spawn right, run LEFT past flickering candles, drop down chute at left!)
+        const upY = v === 0 ? 218 : (v === 1 ? 212 : 206);
+        addPlat({ x: 152, y: upY, w: 584, h: 24 });
+        setSpawn(692, upY - 24);
+        const candleCount = v === 0 ? 6 : (v === 1 ? 8 : 9);
+        for (let i = 0; i < candleCount; i++) {
+          const cx = 195 + Math.round((i * 440) / (candleCount - 1));
+          addSpike({ x: cx, y: upY - 20, w: 8, h: 20, dir: 'up', candle: true, blinkPeriod: v === 0 ? 2.6 : (v === 1 ? 2.1 : 1.75), blinkPhase: i * 0.4 });
+        }
+
+        // Bottom floor: safe left drop landing + 5 tiny stepping cubes each with candle!
+        const botY = 374;
+        addPlat({ x: 64, y: botY, w: 96, h: 76 });
+        addPlat({ x: 626, y: botY, w: 110, h: 76 });
+        setDoor(672, botY - 44, 30, 44);
+        const cubes = 5;
+        const cW = 42, span = 626 - 160;
+        const step = span / (cubes + 0.35);
+        for (let i = 0; i < cubes; i++) {
+          const cx = Math.round(168 + i * step + (step - cW) / 2);
+          const cube = addPlat({ x: cx, y: botY, w: cW, h: 76, kind: (v === 2 && i % 2 === 1) ? 'fall' : 'solid' });
+          addSpike({ x: cx + Math.floor(cW / 2) - 4, y: botY - 20, w: 8, h: 20, dir: 'up', candle: true, blinkPeriod: v === 0 ? 2.4 : 1.85, blinkPhase: i * 0.55 });
+          addCoin(cx + Math.floor(cW / 2), botY - 46);
+          if (cube.kind === 'fall') {
+            lvl.triggers.push((p) => { if (!cube.triggered && p.y > 300 && pLead(p) > cx + 8) { cube.triggered = true; cube.delay = 0.34; sfx.trap(); } });
+          }
+        }
+      }
+
+      // ============ 4. RED_OLIVE_PITS (Source 3: 49857.png) ============
+      else if (format === 'RED_OLIVE_PITS') {
+        // Thick crimson ceiling with chunky pixel teeth
+        addPlat({ x: 0, y: 60, w: W, h: 46 });
+        addSpike({ x: 40, y: 106, w: 66, h: 16, dir: 'down', pixel: true });
+        addSpike({ x: 340, y: 106, w: 72, h: 16, dir: 'down', pixel: true });
+        addSpike({ x: 630, y: 106, w: 66, h: 16, dir: 'down', pixel: true });
+
+        const fy = 312;
+        setSpawn(28, fy - 24);
+        setDoor(740, fy - 44);
+        const pits = v === 0 ? [[160, 74], [360, 78], [560, 74]] : (v === 1 ? [[140, 76], [300, 82], [470, 78], [620, 68]] : [[128, 82], [290, 84], [456, 86], [610, 70]]);
+        let cur = 0;
+        const fakes = [];
+        for (let i = 0; i < pits.length; i++) {
+          const [px, pw] = pits[i];
+          addPlat({ x: cur, y: fy, w: px - cur, h: H - fy });
+          addPlat({ x: px, y: fy + 44, w: pw, h: H - (fy + 44) });
+          addSpike({ x: px + 4, y: fy + 28, w: pw - 8, h: 16, dir: 'up', pixel: true });
+          if (i === 1 || (v === 2 && i === 2)) {
+            fakes.push(addPlat({ x: px, y: fy, w: pw, h: 16, kind: 'fall' }));
+          }
+          cur = px + pw;
+        }
+        addPlat({ x: cur, y: fy, w: W - cur, h: H - fy });
+        if (v >= 1) {
+          addCrusher({ x: 224, y: 106, w: 52, h: 40, floorY: fy, telegraph: 0.14 - diff * 0.06, slamSpeed: 510 + diff * 180, riseSpeed: 130 });
+        }
+        if (v === 2) addRev(430, 170, 0.08);
+        lvl.triggers.push((p) => {
+          const lx = pxL(p);
+          for (const fk of fakes) {
+            const rawX = mirror ? (W - fk.x - fk.w) : fk.x;
+            if (!fk.triggered && lx > rawX - 18) { fk.triggered = true; fk.delay = Math.max(0.08, 0.18 - diff * 0.08); sfx.trap(); }
+          }
+          for (const cr of lvl.crushers) {
+            const rx = mirror ? (W - cr.x - cr.w) : cr.x;
+            if (cr.state === 'idle' && lx > rx - 38 && lx < rx + cr.w + 16) { cr.state = 'shake'; cr.timer = cr.telegraph; sfx.trap(); }
+          }
+        });
+      }
+
+      // ============ 5. PILLAR_SLALOM (Source 4: 49856.png) ============
+      else if (format === 'PILLAR_SLALOM') {
+        const startY = 264;
+        setSpawn(26, startY - 24);
+        addPlat({ x: 0, y: startY, w: 94, h: H - startY });
+        addPlat({ x: 706, y: 244, w: 94, h: H - 244 });
+        setDoor(738, 200, 30, 44);
+
+        const cols = v === 0 ? 5 : (v === 1 ? 5 : 6);
+        const pW = v === 2 ? 36 : 40;
+        const span = 706 - 94;
+        const step = span / cols;
+        for (let i = 0; i < cols; i++) {
+          const cx = Math.round(94 + (i + 0.5) * step - pW / 2);
+          const botY = 278 + ((i % 2 === 0) ? -20 : 18);
+          const isFall = (v >= 1 && i === 2) || (v === 2 && i === 4);
+          const bot = addPlat({ x: cx, y: botY, w: pW, h: H - botY, kind: isFall ? 'fall' : 'solid' });
+          const topH = Math.max(34, botY - 122 - CEIL_Y);
+          addPlat({ x: cx + 4, y: CEIL_Y, w: pW - 8, h: topH });
+          addSpike({ x: cx + pW, y: botY + 20, w: 8, h: 22, dir: 'right' });
+          if (i > 0) addSpike({ x: cx - 8, y: botY + 26, w: 8, h: 20, dir: 'left' });
+          addSpike({ x: cx + pW - 4, y: CEIL_Y + Math.max(10, topH - 26), w: 8, h: 20, dir: 'right' });
+          if (isFall) {
+            lvl.triggers.push((p) => { if (!bot.triggered && pLead(p) > cx + 6) { bot.triggered = true; bot.delay = 0.30; sfx.trap(); } });
+          }
+        }
+        if (v === 2) addShooter({ x: 782, y: 210, dir: -1, timer: 1.0, interval: 2.1, speed: 170, targetStyle: true });
+      }
+
+      // ============ 6. MIRROR_CLONE_TOWER (Sources 6, 9, 12) ============
+      else if (format === 'MIRROR_CLONE_TOWER') {
+        lvl.mirrorClone = true;
+        // Outer saw-tooth walls
+        addPlat({ x: 0, y: 60, w: 36, h: 390 });
+        addPlat({ x: W - 36, y: 60, w: 36, h: 390 });
+        addSpike({ x: 36, y: 120, w: 10, h: 220, dir: 'right' });
+        addSpike({ x: W - 46, y: 120, w: 10, h: 220, dir: 'left' });
+
+        // Central tall saw-tooth spire with grey exit door right on top!
+        addPlat({ x: 380, y: 132, w: 40, h: 204 });
+        addSpike({ x: 370, y: 152, w: 10, h: 140, dir: 'left' });
+        addSpike({ x: 420, y: 152, w: 10, h: 140, dir: 'right' });
+        setDoor(385, 88, 30, 44);
+
+        // Symmetric starting blocks (player spawns on right, clone mirrors on left!)
+        addPlat({ x: 108, y: 336, w: 156, h: 114 });
+        addPlat({ x: 536, y: 336, w: 156, h: 114 });
+        setSpawn(604, 312);
+
+        // 3 symmetric columns of thin horizontal one-way rungs on each side
+        const rungsY = [292, 248, 204, 160];
+        const colsR = [446, 558, 668];
+        for (let r = 0; r < rungsY.length; r++) {
+          const y = rungsY[r];
+          for (let c = 0; c < colsR.length; c++) {
+            const rx = colsR[c], lx = W - rx - 76;
+            const blink = (v >= 1 && r === 2 && c === 1);
+            const fallR = (v === 2 && r === 1 && c === 0);
+            const plR = addPlat({ x: rx, y, w: 76, h: 8, kind: blink ? 'blink' : (fallR ? 'fall' : 'dashed'), blinkPeriod: 2.0, blinkPhase: r * 0.5 });
+            const plL = addPlat({ x: lx, y, w: 76, h: 8, kind: blink ? 'blink' : (fallR ? 'fall' : 'dashed'), blinkPeriod: 2.0, blinkPhase: r * 0.5 });
+            if (fallR) {
+              lvl.triggers.push((p) => { if (!plR.triggered && p.y < 260 && p.x > 440 && p.x < 530) { plR.triggered = true; plR.delay = 0.34; plL.triggered = true; plL.delay = 0.34; sfx.trap(); } });
+            }
+          }
+        }
+        if (v >= 1) addShooter({ x: 750, y: 184, dir: -1, timer: 0.9, interval: Math.max(1.8, 2.7 - diff * 0.8), speed: 155 + diff * 80, targetStyle: true });
+      }
+
+      // ============ 7. MIRROR_3FLOOR (Source 7: 49854.jpg) ============
+      else if (format === 'MIRROR_3FLOOR') {
+        lvl.mirrorClone = true;
+        addPlat({ x: 0, y: 60, w: 32, h: 390 });
+        addPlat({ x: W - 32, y: 60, w: 32, h: 390 });
+        const f0 = 382, f1 = 290, f2 = 198;
+        const host0 = addPlat({ x: 32, y: f0, w: W - 64, h: 68 });
+        // Floor 1 split with wide open spring-up gaps (x=200..315 & x=485..600)
+        const host1L = addPlat({ x: 32, y: f1, w: 168, h: 16 });
+        addPlat({ x: 315, y: f1, w: 170, h: 16 });
+        const host1R = addPlat({ x: 600, y: f1, w: 168, h: 16 });
+        // Floor 2 top exit deck (gaps x=112..250 & x=550..688)
+        addPlat({ x: 32, y: f2, w: 80, h: 16 });
+        addPlat({ x: 250, y: f2, w: 300, h: 16 });
+        addPlat({ x: 688, y: f2, w: 80, h: 16 });
+        addPlat({ x: 378, y: f1 + 16, w: 44, h: f0 - (f1 + 16) });
+        addPlat({ x: 378, y: f2 + 16, w: 44, h: f1 - (f2 + 16) });
+        setDoor(385, f2 - 44, 30, 44);
+        setSpawn(520, f0 - 24);
+
+        // Centered springs cleanly under Floor 1 & Floor 2 gaps!
+        addSpring(host0, 206, -6, 36, 6, -620);
+        addSpring(host0, 494, -6, 36, 6, -620);
+        addSpring(host1L, 108, -6, 36, 6, -620);
+        addSpring(host1R, 24, -6, 36, 6, -620);
+        if (v >= 1) {
+          addSpike({ x: 332, y: f1 - 12, w: 24, h: 12, dir: 'up' });
+          addSpike({ x: 444, y: f1 - 12, w: 24, h: 12, dir: 'up' });
+        }
+        if (v === 2) {
+          addShooter({ x: 754, y: f1 - 18, dir: -1, timer: 1.0, interval: 2.0, speed: 170, targetStyle: true });
+        }
+      }
+
+      // ============ 8. TARGET_CHIMNEY (Source 8: 49855.jpg) ============
+      else if (format === 'TARGET_CHIMNEY') {
+        setSpawn(28, 206);
+        addPlat({ x: 0, y: 230, w: 360, h: 16 });
+        addPlat({ x: 64, y: 310, w: 356, h: 16 });
+        addPlat({ x: 0, y: 388, w: W, h: 62 });
+        // Vertical chimney walls right side with clean one-way hop ledges!
+        addPlat({ x: 420, y: 126, w: 54, h: 200 });
+        addPlat({ x: 560, y: 160, w: 54, h: 228 });
+        addPlat({ x: 614, y: 60, w: 120, h: 42 });
+        addPlat({ x: 734, y: 60, w: 66, h: 328 });
+        // One-way climbing rungs up chute (x=474..560 -> w=86)
+        addPlat({ x: 478, y: 342, w: 46, h: 8, kind: 'oneway' });
+        addPlat({ x: 510, y: 294, w: 46, h: 8, kind: 'oneway' });
+        addPlat({ x: 478, y: 246, w: 46, h: 8, kind: 'oneway' });
+        addPlat({ x: 510, y: 198, w: 46, h: 8, kind: 'oneway' });
+        addPlat({ x: 478, y: 150, w: 46, h: 8, kind: 'oneway' });
+        // Drop chute down right side to exit pocket!
+        setDoor(682, 344, 30, 44);
+        addShooter({ x: 350, y: 210, dir: -1, timer: 0.7, interval: Math.max(1.5, 2.4 - diff * 0.8), speed: 155 + diff * 100, targetStyle: true });
+        addShooter({ x: 72, y: 290, dir: 1, timer: 1.1, interval: Math.max(1.6, 2.5 - diff * 0.8), speed: 160 + diff * 100, targetStyle: true });
+        if (v >= 1) addSpike({ x: 220, y: 376, w: 32, h: 12, dir: 'up' });
+        if (v === 2) {
+          const ps = addSpike({ x: 632, y: 388, w: 28, h: 0, fullH: 13, dir: 'up', baseY: 388, active: false, popSpeed: 280 });
+          lvl.triggers.push((p) => { if (!ps.active && p.y > 300 && pxL(p) > 580) { ps.active = true; sfx.trap(); } });
+        }
+      }
+
+      // ============ 9. COIN_ZMAZE (Sources 10, 30: 49850.jpg) ============
+      else if (format === 'COIN_ZMAZE') {
+        addPlat({ x: 0, y: 60, w: 60, h: 390 });
+        addPlat({ x: 740, y: 60, w: 60, h: 390 });
+        const botY = 382, midY = 276;
+        const bot = addPlat({ x: 60, y: botY, w: 680, h: 68 });
+        // Mid corridor lined with long spike bed + 2 safe jump islands
+        const mid = addPlat({ x: 60, y: midY, w: 616, h: 24 });
+        addSpike({ x: 162, y: midY - 12, w: 74, h: 12, dir: 'up' });
+        addSpike({ x: 322, y: midY - 12, w: 78, h: 12, dir: 'up' });
+        addSpike({ x: 482, y: midY - 12, w: 72, h: 12, dir: 'up' });
+        // Right spring launches bottom -> mid
+        addSpring(bot, 626, -6, 40, 6, -650);
+        // Left spring launches mid -> upper coin stairs!
+        addSpring(mid, 18, -6, 40, 6, -650);
+        // Upper coin-lined staircase leading right to dark arch door!
+        addPlat({ x: 146, y: 176, w: 90, h: 20 });
+        addPlat({ x: 256, y: 154, w: 90, h: 20 });
+        addPlat({ x: 366, y: 132, w: 374, h: 22 });
+        for (let i = 0; i < 6; i++) addCoin(396 + i * 44, 108);
+        addCoin(192, 152); addCoin(300, 130);
+        setSpawn(96, botY - 24);
+        setDoor(682, 88, 30, 44);
+        if (v >= 1) addRev(210, 260, 0.06);
+        if (v === 2) addShooter({ x: 726, y: botY - 18, dir: -1, timer: 1.0, interval: 2.1, speed: 170, targetStyle: true });
+      }
+
+      // ============ 10. MIRROR_SPRING_VAULT (Source 11: 49849.jpg) ============
+      else if (format === 'MIRROR_SPRING_VAULT') {
+        lvl.mirrorClone = true;
+        addPlat({ x: 0, y: 60, w: W, h: 16 });
+        addSpike({ x: 24, y: 76, w: W - 48, h: 12, dir: 'down' }); // spiky ceiling!
+        addPlat({ x: 0, y: 60, w: 24, h: 390 });
+        addPlat({ x: W - 24, y: 60, w: 24, h: 390 });
+
+        // Upper twin decks with low-bounce spring pads (never slam unfairly into ceiling!)
+        const deckY = 236;
+        const dL = addPlat({ x: 24, y: deckY, w: 300, h: 24 });
+        const dR = addPlat({ x: 476, y: deckY, w: 300, h: 24 });
+        for (const ox of [72, 152, 232]) addSpring(dL, ox, -6, 36, 6, -420);
+        for (const ox of [34, 114, 194]) addSpring(dR, ox, -6, 36, 6, -420);
+        setDoor(728, deckY - 44, 30, 44);
+
+        // Tall center spring pillar
+        const mid = addPlat({ x: 382, y: 278, w: 36, h: 172 });
+        addSpring(mid, -2, -6, 40, 6, -540);
+        // 6 floating spring cubes flanking bottom + player start
+        addPlat({ x: 24, y: 386, w: 120, h: 64 });
+        addPlat({ x: 656, y: 386, w: 120, h: 64 });
+        setSpawn(700, 362);
+        const cubesX = [176, 240, 304, 460, 524, 588];
+        for (let i = 0; i < cubesX.length; i++) {
+          const cb = addPlat({ x: cubesX[i], y: 374, w: 36, h: 76, kind: (v === 2 && (i === 1 || i === 4)) ? 'fall' : 'solid' });
+          addSpring(cb, -2, -6, 40, 6, -660, cb.kind === 'fall' ? () => { if (!cb.triggered) { cb.triggered = true; cb.delay = 0.22; } } : null);
+        }
+        if (v >= 1) addShooter({ x: 760, y: 186, dir: -1, timer: 1.2, interval: 2.3, speed: 160, targetStyle: true });
+      }
+
+      // ============ 11. PURPLE_WALL_HOP (Source 13: 49844.jpg) ============
+      else if (format === 'PURPLE_WALL_HOP') {
+        // Full spike abyss floor
+        addPlat({ x: 0, y: 404, w: W, h: 46 });
+        addSpike({ x: 0, y: 391, w: W, h: 13, dir: 'up' });
+        // Left starter platform + stepping nub
+        addPlat({ x: 28, y: 306, w: 92, h: 18 });
+        setSpawn(52, 282);
+        addPlat({ x: 188, y: 294, w: 54, h: 14 });
+        // Tall central purple hanging pillar with side climb nubs!
+        addPlat({ x: 382, y: CEIL_Y, w: 36, h: 226 });
+        addPlat({ x: 312, y: 280, w: 70, h: 14 });
+        addPlat({ x: 334, y: 338, w: 132, h: 16 }); // safe under-pillar bridge!
+        addPlat({ x: 418, y: 274, w: 68, h: 14 });
+        addPlat({ x: 526, y: 256, w: 56, h: 14, kind: v >= 1 ? 'blink' : 'solid', blinkPeriod: 2.0, blinkDuty: 0.62 });
+        // Right floating enclosed exit box with door
+        addPlat({ x: 646, y: 158, w: 154, h: 18 });
+        addPlat({ x: 646, y: 244, w: 154, h: 18 });
+        addPlat({ x: 782, y: 158, w: 18, h: 104 });
+        setDoor(738, 200, 30, 44);
+        if (v >= 1) {
+          addSpike({ x: 372, y: 150, w: 10, h: 90, dir: 'left' });
+          addSpike({ x: 418, y: 150, w: 10, h: 90, dir: 'right' });
+        }
+        if (v === 2) addShooter({ x: 770, y: 222, dir: -1, timer: 1.0, interval: 2.1, speed: 175, targetStyle: true });
+      }
+
+      // ============ 12. SAW_WHEEL_TUNNEL (Source 15: 49845.png) ============
+      else if (format === 'SAW_WHEEL_TUNNEL') {
+        // Horizontal brick bands + chunky ceiling teeth
+        addPlat({ x: 0, y: 60, w: W, h: 76 });
+        addSpike({ x: 0, y: 136, w: W, h: 16, dir: 'down', pixel: true });
+        const fy = 342;
+        addPlat({ x: 0, y: fy, w: W, h: H - fy });
+        setSpawn(28, fy - 24);
+        setDoor(738, fy - 44);
+        const sawCount = v === 0 ? 3 : (v === 1 ? 4 : 5);
+        const spd = v === 0 ? 58 : (v === 1 ? 78 : 96);
+        for (let i = 0; i < sawCount; i++) {
+          const sx = 175 + i * Math.floor(470 / Math.max(1, sawCount - 1));
+          addSaw({ x: sx, y: fy - 24, r: 24, kind: 'wheel', speed: spd, dir: (i % 2 === 0 ? -1 : 1), minX: 118, maxX: 696, angle: i });
+        }
+        if (v >= 1) addSpike({ x: 396, y: fy - 12, w: 24, h: 12, dir: 'up', pixel: true });
+        if (v === 2) addWind(260, 260, -32);
+      }
+
+      // ============ 13. SPRING_HALLWAY (Source 16: 49841.jpg) ============
+      else if (format === 'SPRING_HALLWAY') {
+        // Thick upper-left room + long flat lower corridor
+        addPlat({ x: 0, y: 60, w: W, h: 16 });
+        addPlat({ x: 298, y: 60, w: 502, h: 170 }); // thick right block leaving corridor below y=230!
+        const up = addPlat({ x: 0, y: 220, w: 240, h: 18 });
+        setSpawn(220, 196);
+        addSpring(up, 96, -6, 36, 6, -460);
+
+        const botY = 382;
+        const bot = addPlat({ x: 0, y: botY, w: W, h: H - botY });
+        setDoor(726, botY - 44);
+        // 3 evenly spaced spring pads (low bounce so player clears floor spikes cleanly!)
+        for (const ox of [220, 410, 595]) {
+          addSpring(bot, ox, -6, 36, 6, -490);
+        }
+        const pop1 = addSpike({ x: 325, y: botY, w: 30, h: 0, fullH: 13, dir: 'up', baseY: botY, active: false, popSpeed: 280 });
+        const pop2 = addSpike({ x: 515, y: botY, w: 30, h: 0, fullH: 13, dir: 'up', baseY: botY, active: false, popSpeed: 280 });
+        if (v >= 1) addSpike({ x: 380, y: 230, w: 260, h: 0, fullH: 22, dir: 'down', baseY: 230, active: false, popSpeed: 260 });
+        if (v === 2) addShooter({ x: 782, y: botY - 18, dir: -1, timer: 1.0, interval: 2.0, speed: 185, targetStyle: true });
+        lvl.triggers.push((p) => {
+          const lx = pxL(p);
+          if (!pop1.active && p.y > 300 && lx > 270) { pop1.active = true; sfx.trap(); }
+          if (!pop2.active && p.y > 300 && lx > 460) { pop2.active = true; sfx.trap(); }
+          for (const sp of lvl.spikes) if (sp.dir === 'down' && !sp.active && p.y > 270 && lx > 320) { sp.active = true; sfx.trap(); }
+        });
+      }
+
+      // ============ 14. SUB_TUNNEL_SAW (Source 17: 49842.jpg) ============
+      else if (format === 'SUB_TUNNEL_SAW') {
+        addPlat({ x: 0, y: 60, w: W, h: 42 });
+        addPlat({ x: 0, y: 60, w: 86, h: 390 });
+        addPlat({ x: 714, y: 60, w: 86, h: 390 });
+        // Upper main room floor (gap left & right chutes x=86..158 and x=642..714)
+        addPlat({ x: 158, y: 256, w: 484, h: 26 });
+        // Lower sub-tunnel floor
+        const sub = addPlat({ x: 86, y: 356, w: 628, h: 94 });
+        setSpawn(180, 332);
+        // Right spring pad vaults bottom -> upper room!
+        addSpring(sub, 566, -6, 40, 6, -640);
+        // Giant half-circle buzzing saw dome in the upper room!
+        addSaw({ x: 400, y: 256, r: v === 0 ? 36 : 42, kind: 'dome', angle: 0, spin: 4.5 + diff * 3 });
+        setDoor(174, 212, 30, 44);
+        addSpike({ x: 350, y: 356, w: 30, h: 0, fullH: 13, dir: 'up', baseY: 356, active: false, popSpeed: 280 });
+        if (v >= 1) addShooter({ x: 702, y: 336, dir: -1, timer: 1.0, interval: 2.2, speed: 170, targetStyle: true });
+        lvl.triggers.push((p) => {
+          for (const sp of lvl.spikes) if (!sp.active && p.y > 300 && pxL(p) > 290) { sp.active = true; sfx.trap(); }
+        });
+      }
+
+      // ============ 15. NARROW_ABYSS_BRIDGE (Source 19) ============
+      else if (format === 'NARROW_ABYSS_BRIDGE') {
+        const fy = 264;
+        setSpawn(36, fy - 24);
+        const pillars = v === 0
+          ? [[0, 148], [218, 160], [448, 160], [678, 122]]
+          : (v === 1
+            ? [[0, 120], [182, 118], [362, 118], [542, 118], [722, 78]]
+            : [[0, 114], [188, 112], [374, 112], [560, 112], [734, 66]]);
+        setDoor(v === 0 ? 726 : (v === 1 ? 744 : 750), fy - 44);
+        const falls = [];
+        for (let i = 0; i < pillars.length; i++) {
+          const [px, pw] = pillars[i];
+          addPlat({ x: px, y: fy, w: pw, h: H - fy });
+          if (i > 0 && i < pillars.length - 1) {
+            const spW = Math.min(34, Math.max(20, pw - 80));
+            addSpike({ x: px + Math.floor(pw / 2) - Math.floor(spW / 2), y: fy - 12, w: spW, h: 12, dir: 'up', pixel: true });
+          }
+          if (i < pillars.length - 1) {
+            const nextX = pillars[i + 1][0];
+            const gw = nextX - (px + pw);
+            if (gw >= 50 && (i === 0 || (v === 2 && i === 2))) {
+              falls.push(addPlat({ x: px + pw, y: fy + 64, w: gw, h: 8, kind: 'fall' }));
+            }
+          }
+        }
+        for (const fp of falls) {
+          lvl.triggers.push((pl) => { if (!fp.triggered && pl.y > 280) { fp.triggered = true; fp.delay = 0.25; sfx.trap(); } });
+        }
+        if (v >= 1) addShooter({ x: 782, y: fy - 18, dir: -1, timer: 0.9, interval: Math.max(1.75, 2.2 - v * 0.2), speed: 170 + v * 15, targetStyle: true });
+      }
+
+      // ============ 16. WAFFLE_CUBE_MAZE (Source 20: 49843.png) ============
+      else if (format === 'WAFFLE_CUBE_MAZE') {
+        // Stepped black-outlined tan corridors + red sharp spikes + patrolling waffle-grid crusher!
+        addPlat({ x: 0, y: 60, w: W, h: 132 });
+        addPlat({ x: 0, y: 318, w: 290, h: 132 });
+        addPlat({ x: 290, y: 268, w: 180, h: 182 });
+        addPlat({ x: 470, y: 318, w: 330, h: 132 });
+        setSpawn(40, 294);
+        setDoor(738, 274, 30, 44);
+        // 3 sharp thin red spikes!
+        addSpike({ x: 210, y: 304, w: 28, h: 14, dir: 'up', red: true });
+        addSpike({ x: 540, y: 304, w: 28, h: 14, dir: 'up', red: true });
+        // Floating black waffle-grid patrol crusher block!
+        const waf = { x: 580, y: 264, w: 44, h: 44, floorY: 318, waffle: true, patrol: true, minX: 484, maxX: 682, speed: 78 + diff * 48, dir: -1, telegraph: 0.1, slamSpeed: 400, riseSpeed: 120 };
+        addCrusher(waf);
+        if (v >= 1) {
+          addCrusher({ x: 355, y: 192, w: 46, h: 42, floorY: 268, waffle: true, telegraph: 0.12, slamSpeed: 380, riseSpeed: 115 });
+          lvl.triggers.push((p) => {
+            const cr = lvl.crushers[1];
+            const rx = mirror ? (W - cr.x - cr.w) : cr.x;
+            if (cr.state === 'idle' && pxL(p) > rx - 32 && pxL(p) < rx + cr.w + 10) { cr.state = 'shake'; cr.timer = cr.telegraph; sfx.trap(); }
+          });
+        }
+      }
+
+      // ============ 17. SPIKE_FUNNEL (Sources 22, 27) ============
+      else if (format === 'SPIKE_FUNNEL') {
+        setSpawn(360, 368);
+        addPlat({ x: 0, y: 392, w: W, h: 58 });
+        // Narrowing serrated funnel walls left & right!
+        for (let i = 0; i < 6; i++) {
+          const y = 336 - i * 44;
+          const wallW = 140 + i * 24;
+          addPlat({ x: 0, y, w: wallW, h: 44 });
+          addSpike({ x: wallW, y: y + 6, w: 10, h: 32, dir: 'right' });
+          addPlat({ x: W - wallW, y, w: wallW, h: 44 });
+          addSpike({ x: W - wallW - 10, y: y + 6, w: 10, h: 32, dir: 'left' });
+          // Alternating one-way climb bars safely inside funnel!
+          const bx = (i % 2 === 0) ? 316 : 410;
+          addPlat({ x: bx, y: y + 10, w: 74, h: 8, kind: v === 1 && i === 3 ? 'blink' : 'oneway', blinkPeriod: 2.0, blinkDuty: 0.62 });
+        }
+        // Exit door at top of funnel
+        addPlat({ x: 344, y: 112, w: 112, h: 16, kind: 'oneway' });
+        setDoor(385, 68, 30, 44);
+      }
+
+      // ============ 18. ROLLING_BOULDER (Source 23: 49837.png) ============
+      else if (format === 'ROLLING_BOULDER') {
+        // Upper shelf dropping giant boulder off the right edge onto lower corridor!
+        addPlat({ x: 0, y: 60, w: W, h: 18 });
+        addPlat({ x: 0, y: 188, w: 660, h: 36 });
+        addPlat({ x: 0, y: 366, w: W, h: 84 });
+        // Small floor bump matching photo!
+        addPlat({ x: 250, y: 350, w: 28, h: 16 });
+        addPlat({ x: 470, y: 350, w: 28, h: 16 });
+        setSpawn(720, 342);
+        setDoor(30, 322, 30, 44);
+        addBoulder({ x: 96, y: 162, r: 26, dropX: 688, floorY: 366, upperY: 188, speed: 120 + diff * 55, dir: 1 });
+        if (v >= 1) addBoulder({ x: 260, y: 162, r: 24, dropX: 688, floorY: 366, upperY: 188, speed: 145 + diff * 55, dir: 1 });
+      }
+
+      // ============ 19. CHUTE_PISTONS (Source 25: 49832.png) ============
+      else if (format === 'CHUTE_PISTONS') {
+        // Open pastel top hallway over 5 hanging drop chutes + bobbing spring-piston door column!
+        addPlat({ x: 0, y: 60, w: W, h: 24 });
+        const topY = 178;
+        setSpawn(34, topY - 24);
+        // 5 vertical hanging shafts separated by jumpable gaps (64px each)
+        const sx = [0, 146, 286, 426, 566];
+        const sw = 82;
+        for (let i = 0; i < sx.length; i++) {
+          const w = i === 0 ? 86 : sw;
+          addPlat({ x: sx[i], y: topY, w, h: 18 });
+          // Visual vertical chute walls extending down (safe edge spikes inside chutes!)
+          addPlat({ x: sx[i], y: topY + 18, w: 14, h: 180 });
+          addPlat({ x: sx[i] + w - 14, y: topY + 18, w: 14, h: 180 });
+          if (i > 0 && v >= 1 && i % 2 === 1) {
+            addSpike({ x: sx[i] + 30, y: topY, w: 22, h: 0, fullH: 12, dir: 'up', baseY: topY, active: false, popSpeed: 260 });
+          }
+        }
+        // 6th right-side bobbing spring-piston platform holding the exit door!
+        const piston = addPlat({ x: 696, y: 278, w: 80, h: 18, kind: 'piston', pistonAmp: v === 0 ? 28 : 42, pistonSpeed: 1.5 + diff * 0.9 });
+        setDoor(721, 234, 30, 44, 721, piston.id, -44);
+        lvl.triggers.push((p) => {
+          for (const sp of lvl.spikes) if (!sp.active && pxL(p) > sp.rawX - 52) { sp.active = true; sfx.trap(); }
+        });
+      }
+
+      // ============ 20. ORB_SAW_DOME (Source 26: 49833.jpg) ============
+      else if (format === 'ORB_SAW_DOME') {
+        addPlat({ x: 0, y: 60, w: 660, h: 38 });
+        addPlat({ x: 750, y: 60, w: 50, h: 140 });
+        // Full spike abyss floor
+        addPlat({ x: 0, y: 400, w: W, h: 50 });
+        addSpike({ x: 0, y: 387, w: W, h: 13, dir: 'up' });
+        const fy = 268;
+        addPlat({ x: 0, y: fy, w: 96, h: 24 });
+        setSpawn(30, fy - 24);
+        // 3 floating circular stepping orbs!
+        for (const ox of [144, 206, 268]) {
+          addPlat({ x: ox - 14, y: fy - 12, w: 28, h: 28, kind: 'orb' });
+        }
+        // Mid platform with half-circle buzzing saw dome!
+        addPlat({ x: 326, y: fy, w: 174, h: 24 });
+        addSaw({ x: 413, y: fy, r: 34, kind: 'dome', angle: 0, spin: 5.0 + diff * 3 });
+        // Floating single block + right exit deck with decoy spring behind door!
+        const single = addPlat({ x: 548, y: fy, w: 46, h: 24, kind: v >= 1 ? 'fall' : 'solid' });
+        const exitDeck = addPlat({ x: 644, y: fy, w: 156, h: 24 });
+        setDoor(678, fy - 44, 30, 44);
+        addSpring(exitDeck, 108, -6, 34, 6, -420);
+        if (v >= 1) {
+          lvl.triggers.push((p) => { if (!single.triggered && pLead(p) > 556) { single.triggered = true; single.delay = 0.24; sfx.trap(); } });
+        }
+      }
+
+      // ============ 21. COLOR_SHIFT_ARENA (Source 28: 49831.jpg) ============
+      else if (format === 'COLOR_SHIFT_ARENA') {
+        const fy = 286;
+        setSpawn(28, fy - 24);
+        setDoor(738, 196, 30, 44);
+        addPlat({ x: 0, y: fy, w: 96, h: H - fy, color: '#7e57c2', darkColor: '#4527a0' });
+        const b1 = addPlat({ x: 146, y: 274, w: 72, h: 20, kind: 'blink', blinkPeriod: 2.0, blinkDuty: 0.6, color: '#8e24aa', darkColor: '#4a148c' });
+        const b2 = addPlat({ x: 268, y: 256, w: 74, h: 20, kind: 'fall', color: '#f9a825', darkColor: '#a66d00' });
+        const b3 = addPlat({ x: 392, y: 286, w: 66, h: 20, color: '#2e7d32', darkColor: '#1b5e20' });
+        addSpring(b3, 14, -6, 38, 6, -540);
+        const b4 = addPlat({ x: 516, y: 226, w: 76, h: 20, kind: 'blink', blinkPeriod: 1.9, blinkDuty: 0.58, blinkPhase: 0.9, color: '#c62828', darkColor: '#7f0000' });
+        addPlat({ x: 642, y: 240, w: 158, h: H - 240, color: '#5e35b1', darkColor: '#311b70' });
+        addSpike({ x: 660, y: 240, w: 24, h: 0, fullH: 13, dir: 'up', baseY: 240, active: false, popSpeed: 280 });
+        if (v >= 1) { addFakeDoor(690, 196, 28, 44); addShooter({ x: 782, y: 220, dir: -1, timer: 1.0, interval: 2.1, speed: 170, targetStyle: true }); }
+        lvl.triggers.push((p) => {
+          const lx = pxL(p);
+          if (!b2.triggered && lx > 276) { b2.triggered = true; b2.delay = 0.28; sfx.trap(); }
+          for (const sp of lvl.spikes) if (!sp.active && lx > 610) { sp.active = true; sfx.trap(); }
+        });
+        void b1; void b4;
+      }
+
+      // ============ 22. MIRROR_FLOAT_SPRINGS (Source 29) ============
+      else if (format === 'MIRROR_FLOAT_SPRINGS') {
+        lvl.mirrorClone = true;
+        addPlat({ x: 0, y: 60, w: 24, h: 390 });
+        addPlat({ x: W - 24, y: 60, w: 24, h: 390 });
+        // Floor with thin collapsing dashed strips + 2 central ground spring pads
+        addPlat({ x: 24, y: 386, w: 256, h: 64 });
+        const fMid = addPlat({ x: 280, y: 386, w: 240, h: 64 });
+        addPlat({ x: 520, y: 386, w: 256, h: 64 });
+        addSpring(fMid, 24, -6, 36, 6, -650);
+        addSpring(fMid, 180, -6, 36, 6, -650);
+        setSpawn(630, 362);
+
+        // High left exit shelf! (and symmetric right shelf for clone)
+        addPlat({ x: 24, y: 186, w: 148, h: 20 });
+        addPlat({ x: W - 172, y: 186, w: 148, h: 20 });
+        setDoor(72, 142, 30, 44);
+
+        // 6 floating spring cubes mid-air!
+        const fx = [212, 300, 382, 464, 552, 640];
+        for (let i = 0; i < fx.length; i++) {
+          const fc = addPlat({ x: fx[i], y: 266 + (i % 2 === 0 ? -10 : 12), w: 36, h: 18, kind: (v >= 1 && i % 3 === 1) ? 'fall' : 'solid' });
+          addSpring(fc, -2, -6, 40, 6, -590, fc.kind === 'fall' ? () => { if (!fc.triggered) { fc.triggered = true; fc.delay = 0.24; } } : null);
+        }
+      }
+
+      // ============ 23. GIANT_SAW_BRIDGE (Source 31: 49829.png) ============
+      else if (format === 'GIANT_SAW_BRIDGE') {
+        setSpawn(660, 212);
+        // Upper bridge lined with tiny spikes (leaving safe hop islands!)
+        const by = 238;
+        addPlat({ x: 64, y: by, w: 300, h: 24 });
+        addPlat({ x: 436, y: by, w: 300, h: 24 });
+        addSpike({ x: 164, y: by - 11, w: 46, h: 11, dir: 'up' });
+        addSpike({ x: 268, y: by - 11, w: 46, h: 11, dir: 'up' });
+        addSpike({ x: 486, y: by - 11, w: 46, h: 11, dir: 'up' });
+        addSpike({ x: 582, y: by - 11, w: 44, h: 11, dir: 'up' });
+        // Giant chasing purple saw!
+        addSaw({ x: 98, y: by - 36, r: 36, kind: 'wheel', speed: 82 + diff * 36, dir: 1, minX: 98, maxX: 696, angle: 0 });
+        // Inverted-T shaft beneath gap (x=364..436) down to under-bridge door!
+        addPlat({ x: 64, y: by + 24, w: 268, h: 100 });
+        addPlat({ x: 468, y: by + 24, w: 268, h: 100 });
+        addPlat({ x: 326, y: 390, w: 148, h: 60 });
+        setDoor(385, 346, 30, 44);
+        if (v >= 1) {
+          addSpike({ x: 342, y: 390, w: 22, h: 0, fullH: 13, dir: 'up', baseY: 390, active: false, popSpeed: 280 });
+          lvl.triggers.push((p) => { for (const sp of lvl.spikes) if (sp.dir === 'up' && sp.baseY === 390 && !sp.active && p.y > 300) { sp.active = true; sfx.trap(); } });
+        }
+      }
+
+      // ============ 24. DEVIL_BOSS (Source 21: 49839.jpg — GRAND FINALE LEVEL 60!) ============
+      else {
+        lvl.bossMode = true;
+        setSpawn(30, 326);
+        addPlat({ x: 0, y: 350, w: 138, h: 100 });
+        addPlat({ x: 184, y: 326, w: 68, h: 16, kind: 'blink', blinkPeriod: 1.9, blinkDuty: 0.6 });
+        const fPlat = addPlat({ x: 296, y: 300, w: 72, h: 16, kind: 'fall' });
+        const midDeck = addPlat({ x: 404, y: 310, w: 184, h: 140 });
+        addCrusher({ x: 414, y: 60, w: 38, h: 40, floorY: 310, waffle: true, telegraph: 0.10, slamSpeed: 520, riseSpeed: 135 });
+        addSaw({ x: 502, y: 310, r: 26, kind: 'dome', angle: 0, spin: 7.0 });
+        addPlat({ x: 588, y: 390, w: 90, h: 60 });
+        addSpike({ x: 588, y: 377, w: 90, h: 13, dir: 'up', red: true });
+        addSpring(midDeck, 142, -6, 36, 6, -590);
+        addPlat({ x: 678, y: 266, w: 122, h: 184 });
+        setDoor(720, 222, 32, 44, 756);
+        addShooter({ x: 780, y: 290, dir: -1, timer: 0.85, interval: 1.80, speed: 205, targetStyle: true });
+        addShooter({ x: 780, y: 236, dir: -1, timer: 1.65, interval: 2.35, speed: 195, targetStyle: true });
+        const finalPop = addSpike({ x: 688, y: 266, w: 22, h: 0, fullH: 13, dir: 'up', baseY: 266, red: true, active: false, popSpeed: 320 });
+        lvl.triggers.push((p) => {
+          const lx = pxL(p);
+          if (!fPlat.triggered && lx > 306 && p.y < 306) { fPlat.triggered = true; fPlat.delay = 0.24; sfx.trap(); }
+          const cr = lvl.crushers[0];
+          if (cr.state === 'idle' && lx > 400 && lx < 490) { cr.state = 'shake'; cr.timer = cr.telegraph; sfx.trap(); }
+          if (!finalPop.active && lx > 635 && p.y < 280) { finalPop.active = true; sfx.trap(); }
+          if (!lvl.door.moving && lx > 692 && p.y < 280) { lvl.door.moving = true; sfx.roar(); }
+        });
+      }
+
+      return lvl;
+    }
+
+    // ================= INPUT & STUCK-KEY GUARD =================
+    const input = { left: false, right: false, jump: false, jumpPressed: false };
+    const keys = new Set();
+
+    function syncControlVisuals() {
+      document.getElementById('btn-left').classList.toggle('active', input.left);
+      document.getElementById('btn-right').classList.toggle('active', input.right);
+      document.getElementById('btn-jump').classList.toggle('active', input.jump);
+    }
+    function clearAllInputs() {
+      keys.clear(); input.left = false; input.right = false; input.jump = false; input.jumpPressed = false;
+      syncControlVisuals();
+    }
+    window.addEventListener('blur', clearAllInputs);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllInputs(); });
+
+    window.addEventListener('keydown', (e) => {
+      unlockAudio();
+      const k = e.code;
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'KeyW', 'KeyA', 'KeyD', 'Backspace'].includes(k)) {
+        if (document.activeElement !== nameInputEl) e.preventDefault();
+      }
+      if (!saveState.started || saveState.completed) return;
+      if (mapOverlay.classList.contains('show')) { if (k === 'Escape' || k === 'Backspace') mapOverlay.classList.remove('show'); return; }
+      if (k === 'Backspace' || k === 'Escape' || k === 'KeyR') { doBackRetry(); return; }
+      if (state === 'dead' && deathTimer > 0.25 && (k === 'Space' || k === 'Enter' || k === 'ArrowUp')) { retryCurrentLevel(); return; }
+      if (!keys.has(k) && (k === 'Space' || k === 'ArrowUp' || k === 'KeyW')) input.jumpPressed = true;
+      keys.add(k);
+      input.left = keys.has('ArrowLeft') || keys.has('KeyA');
+      input.right = keys.has('ArrowRight') || keys.has('KeyD');
+      input.jump = keys.has('Space') || keys.has('ArrowUp') || keys.has('KeyW');
+      syncControlVisuals();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys.delete(e.code);
+      input.left = keys.has('ArrowLeft') || keys.has('KeyA');
+      input.right = keys.has('ArrowRight') || keys.has('KeyD');
+      input.jump = keys.has('Space') || keys.has('ArrowUp') || keys.has('KeyW');
+      syncControlVisuals();
+    });
+
+    function bindTouchBtn(id, field, isJump = false) {
+      const btn = document.getElementById(id);
+      const activePointers = new Set();
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); unlockAudio();
+        if (!saveState.started || saveState.completed) return;
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+        activePointers.add(e.pointerId);
+        if (state === 'dead' && deathTimer > 0.25) { retryCurrentLevel(); return; }
+        input[field] = true; if (isJump) input.jumpPressed = true; syncControlVisuals();
+      });
+      const release = (e) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) { input[field] = false; syncControlVisuals(); }
+      };
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('lostpointercapture', release);
+    }
+
+    bindTouchBtn('btn-left', 'left', false);
+    bindTouchBtn('btn-right', 'right', false);
+    bindTouchBtn('btn-jump', 'jump', true);
+
+    canvas.addEventListener('pointerdown', () => {
+      unlockAudio();
+      if (saveState.started && !saveState.completed && state === 'dead' && deathTimer > 0.25) retryCurrentLevel();
+    });
+
+    function doBackRetry() {
+      if (!saveState.started || saveState.completed) return;
+      sfx.back(); triggerVoice('back'); retryCurrentLevel();
+    }
+    document.getElementById('back-btn').addEventListener('click', () => { unlockAudio(); doBackRetry(); });
+    document.getElementById('restart-btn').addEventListener('click', () => { unlockAudio(); doBackRetry(); });
+
+    function openLevelMap() {
+      if (!saveState.started && !saveState.completed) return;
+      mapSubEl.textContent = saveState.completed
+        ? `CLEARED 60 / 60 • Coins: ${saveState.coins} • Deaths: ${saveState.deaths}`
+        : `${saveState.playerName} • Level ${saveState.currentLevel + 1} / ${TOTAL_LEVELS} • Locked`;
+      mapGrid.innerHTML = '';
+      for (let i = 0; i < TOTAL_LEVELS; i++) {
+        const node = document.createElement('button');
+        node.className = 'door-node';
+        const isBoss = (i === TOTAL_LEVELS - 1);
+        if (isBoss) node.classList.add('boss');
+        if (saveState.completed || i < saveState.currentLevel) node.classList.add('done');
+        else if (i === saveState.currentLevel) node.classList.add('current');
+        node.innerHTML = `<span>${i + 1}</span><small>${(saveState.completed || i < saveState.currentLevel) ? '✓' : (i === saveState.currentLevel ? '▶' : '🔒')}</small>`;
+        node.addEventListener('click', () => {
+          unlockAudio();
+          if (i === saveState.currentLevel || saveState.completed) {
+            mapOverlay.classList.remove('show');
+            if (saveState.completed) {
+              saveState.currentLevel = i;
+              winOverlay.classList.remove('show');
+              loadLevel(i, false);
+            }
+          } else {
+            triggerVoice('locked');
+            playerPillEl.classList.remove('shake'); void playerPillEl.offsetWidth; playerPillEl.classList.add('shake');
+          }
+        });
+        mapGrid.appendChild(node);
+      }
+      clearAllInputs();
+      mapOverlay.classList.add('show');
+    }
+
+    document.getElementById('map-btn').addEventListener('click', () => { unlockAudio(); openLevelMap(); });
+    document.getElementById('map-close-btn').addEventListener('click', () => { unlockAudio(); mapOverlay.classList.remove('show'); });
+
+    playerPillEl.addEventListener('click', () => {
+      unlockAudio();
+      if (saveState.started && !saveState.completed) {
+        playerPillEl.classList.remove('shake'); void playerPillEl.offsetWidth; playerPillEl.classList.add('shake');
+        triggerVoice('locked');
+      }
+    });
+
+    document.getElementById('mute-btn').addEventListener('click', () => {
+      unlockAudio();
+      muted = !muted;
+      document.getElementById('sound-on-icon').style.display = muted ? 'none' : 'block';
+      document.getElementById('sound-off-icon').style.display = muted ? 'block' : 'none';
+      if (muted) {
+        queuedItem = null; clearSpeechTimers();
+        if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+        isSpeaking = false; window.__activeUtt = null;
+      } else sfx.win();
+    });
+
+    document.getElementById('start-run-btn').addEventListener('click', () => {
+      unlockAudio();
+      if (saveState.started && !saveState.completed) return;
+      const entered = (nameInputEl.value || '').trim().replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 14);
+      saveState.playerName = (entered || 'PLAYER').toUpperCase();
+      saveState.started = true; saveState.locked = true;
+      saveState.currentLevel = 0; saveState.deaths = 0; saveState.coins = 0;
+      saveState.completed = false; saveState.startedAt = Date.now();
+      persistSave();
+      startOverlay.classList.remove('show');
+      deathNumEl.textContent = '0'; coinNumEl.textContent = '0'; levelDeaths = 0;
+      loadLevel(0, false);
+      sfx.win(); triggerVoice('start');
+    });
+
+    document.getElementById('play-again-btn').addEventListener('click', () => {
+      unlockAudio();
+      if (!saveState.completed) return;
+      saveState.currentLevel = 0; saveState.deaths = 0; saveState.coins = 0;
+      saveState.completed = false; saveState.locked = true;
+      saveState.startedAt = Date.now(); saveState.finishedAt = 0;
+      persistSave();
+      winOverlay.classList.remove('show');
+      deathNumEl.textContent = '0'; coinNumEl.textContent = '0'; levelDeaths = 0;
+      loadLevel(0, false);
+      sfx.win(); triggerVoice('start');
+    });
+
+    // ================= RUNTIME & PHYSICS =================
+    let levelData = null;
+    let state = 'waiting';
+    let deathTimer = 0;
+    let devilTimer = 0;
+    let shakeTimer = 0;
+    let shakeMag = 0;
+    let globalTime = 0;
+    let particles = [];
+    let controlsReversed = false;
+
+    const player = {
+      x: 24, y: 240, w: 14, h: 24,
+      vx: 0, vy: 0,
+      onGround: false, onGroundId: null,
+      coyoteTimer: 0, jumpBufferTimer: 0,
+      facing: 1, walkCycle: 0
+    };
+
+    function retryCurrentLevel() { loadLevel(saveState.currentLevel, false); }
+
+    function loadLevel(idx, waiting = false) {
+      levelData = buildLevel(idx);
+      player.x = levelData.spawn.x;
+      player.y = levelData.spawn.y;
+      player.vx = 0; player.vy = 0;
+      player.onGround = false; player.onGroundId = null;
+      player.coyoteTimer = 0; player.jumpBufferTimer = 0;
+      player.facing = (levelData.spawn.x > W / 2) ? -1 : 1;
+      player.walkCycle = 0;
+      particles = [];
+      deathTimer = 0; devilTimer = 0; shakeTimer = 0;
+      controlsReversed = false;
+      input.jumpPressed = false;
+      state = waiting ? 'waiting' : 'playing';
+      playerLabelEl.textContent = saveState.playerName;
+      if (!waiting && levelData.bossMode) {
+        sfx.roar(); triggerVoice('bossStart');
+      }
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+    function addShake(mag, dur) { shakeMag = Math.max(shakeMag, mag); shakeTimer = Math.max(shakeTimer, dur); }
+
+    function die() {
+      if (state !== 'playing' || mapOverlay.classList.contains('show')) return;
+      state = 'dead'; deathTimer = 0;
+      deathStreak++; levelDeaths++;
+      saveState.deaths++; persistSave();
+      deathNumEl.textContent = String(saveState.deaths);
+      const isCry = (deathStreak % 2 === 0 || Math.random() < 0.42);
+      sfx.dieHit();
+      triggerVoice(isCry ? 'dieCry' : 'dieFunny');
+      addShake(6.5, 0.20);
+      const pColor = levelData.theme.player;
+      for (let i = 0; i < 20; i++) {
+        const ang = Math.random() * Math.PI * 2, spd = 75 + Math.random() * 240;
+        particles.push({ x: player.x + player.w / 2, y: player.y + player.h / 2, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 90, size: 2.5 + Math.random() * 4.2, color: pColor, alpha: 1 });
+      }
+    }
+
+    function stepPhysics(dt) {
+      globalTime += dt;
+      unstickTtsIfNeeded();
+      if (shakeTimer > 0) { shakeTimer = Math.max(0, shakeTimer - dt); if (shakeTimer === 0) shakeMag = 0; }
+
+      if (state === 'dead') {
+        deathTimer += dt;
+        for (const pt of particles) {
+          pt.vy += GRAVITY * 0.65 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+          pt.alpha = Math.max(0, 1 - deathTimer * 1.15);
+        }
+        input.jumpPressed = false;
+        return;
+      }
+
+      if (state === 'devil') {
+        devilTimer += dt;
+        if (devilTimer > 0.65) {
+          if (saveState.completed) {
+            state = 'win';
+            winTitleEl.textContent = `${saveState.playerName} • 60 / 60 CLEARED!`;
+            const mins = Math.floor((saveState.finishedAt - saveState.startedAt) / 60000);
+            const secs = Math.floor(((saveState.finishedAt - saveState.startedAt) % 60000) / 1000);
+            winStatsEl.textContent = `Deaths: ${saveState.deaths} • Coins: ${saveState.coins} • ${mins}m ${secs}s`;
+            winOverlay.classList.add('show');
+          } else {
+            loadLevel(saveState.currentLevel, false);
+          }
+        }
+        return;
+      }
+
+      if (state !== 'playing') return;
+      levelData.time += dt;
+
+      // Update Devil Boss tracking eyes
+      if (levelData.bossMode) {
+        levelData.devilEyes.tx = player.x + player.w / 2;
+        levelData.devilEyes.ty = player.y + player.h / 2;
+      }
+
+      for (const p of levelData.platforms) {
+        p.prevX = p.x; p.prevY = p.y;
+        if (p.kind === 'blink') {
+          const ph = ((levelData.time + p.blinkPhase) % p.blinkPeriod) / p.blinkPeriod;
+          p.blinkSolid = ph < p.blinkDuty;
+          p.blinkWarn = p.blinkSolid && ph > (p.blinkDuty - 0.18);
+        } else if (p.kind === 'piston') {
+          p.y = p.pistonBaseY + Math.sin(levelData.time * p.pistonSpeed) * p.pistonAmp;
+        }
+      }
+
+      for (const trig of levelData.triggers) trig(player);
+
+      for (const p of levelData.platforms) {
+        if (p.moving) {
+          const dx = p.targetX - p.x, dy = p.targetY - p.y;
+          const dist = Math.hypot(dx, dy), step = p.moveSpeed * dt;
+          if (dist <= step) { p.x = p.targetX; p.y = p.targetY; p.moving = false; }
+          else { p.x += (dx / dist) * step; p.y += (dy / dist) * step; }
+        }
+        if (p.triggered && !p.falling) {
+          p.delay -= dt; if (p.delay <= 0) { p.falling = true; p.vy = 180; }
+        }
+        if (p.falling) { p.vy += 1700 * dt; p.y += p.vy * dt; }
+      }
+
+      // Sync springs & attached door to moving/piston platforms
+      for (const s of levelData.springs) {
+        if (s.attachId) {
+          const host = levelData.platforms.find((pl) => pl.id === s.attachId);
+          if (host) { s.x = host.x + s.ox; s.y = host.y + s.oy; }
+        }
+        if (s.anim > 0) s.anim = Math.max(0, s.anim - dt * 5);
+      }
+      if (levelData.door.attachId) {
+        const host = levelData.platforms.find((pl) => pl.id === levelData.door.attachId);
+        if (host) levelData.door.y = host.y + levelData.door.oy;
+      }
+
+      // Carry player along grounded moving/piston platform
+      if (player.onGroundId) {
+        const host = levelData.platforms.find((pl) => pl.id === player.onGroundId);
+        if (host && !host.falling && (host.kind !== 'blink' || host.blinkSolid)) {
+          player.x += (host.x - host.prevX);
+          player.y += (host.y - host.prevY);
+        }
+      }
+
+      // Shooters & bullets
+      for (const sh of levelData.shooters) {
+        sh.timer -= dt;
+        if (sh.timer <= 0) {
+          sh.timer = sh.interval; sfx.dart();
+          levelData.bullets.push({ x: sh.x + (sh.dir > 0 ? 10 : -20), y: sh.y, w: 18, h: 10, vx: sh.dir * sh.speed });
+        }
+      }
+      for (let i = levelData.bullets.length - 1; i >= 0; i--) {
+        const b = levelData.bullets[i]; b.x += b.vx * dt;
+        if (b.x < -30 || b.x > W + 30) { levelData.bullets.splice(i, 1); continue; }
+        const bBox = { x: b.x + 2, y: b.y + 2, w: b.w - 4, h: b.h - 4 };
+        if (rectsOverlap(player, bBox)) { die(); return; }
+        if (levelData.mirrorClone && rectsOverlap({ x: W - player.x - player.w, y: player.y, w: player.w, h: player.h }, bBox)) { die(); return; }
+      }
+
+      // Bombs
+      for (const b of levelData.bombs) {
+        if (b.state === 'idle') b.y = b.restY + Math.sin(globalTime * 3.5 + b.phase) * 3;
+        else if (b.state === 'wobble') { b.timer -= dt; if (b.timer <= 0) { b.state = 'fall'; b.vy = 160; } }
+        else if (b.state === 'fall') { b.vy += 1150 * dt; b.y += b.vy * dt; if (b.y > H + 40) b.state = 'gone'; }
+        if (b.state !== 'gone') {
+          const cx = Math.max(player.x, Math.min(b.x, player.x + player.w));
+          const cy = Math.max(player.y, Math.min(b.y, player.y + player.h));
+          if (Math.hypot(b.x - cx, b.y - cy) < b.r - 1) { die(); return; }
+        }
+      }
+
+      // Rolling Boulders (Source 23)
+      for (const bd of levelData.boulders) {
+        if (!bd.dropped) {
+          bd.x += bd.speed * bd.dir * dt;
+          bd.angle += (bd.speed * bd.dir * dt) / bd.r;
+          if ((bd.dir > 0 && bd.x >= bd.dropX) || (bd.dir < 0 && bd.x <= bd.dropX)) {
+            bd.dropped = true; bd.vy = 20; bd.vx = bd.dir * bd.speed * 0.4;
+          }
+        } else {
+          bd.vy += 1300 * dt; bd.y += bd.vy * dt; bd.x += bd.vx * dt;
+          if (bd.y + bd.r >= bd.floorY) {
+            bd.y = bd.floorY - bd.r;
+            bd.vy = -Math.abs(bd.vy) * 0.35;
+            if (Math.abs(bd.vy) < 40) bd.vy = 0;
+            bd.vx = -bd.dir * (bd.speed * 0.92); // rolls back across lower corridor!
+          }
+          if (bd.y + bd.r >= bd.floorY - 2 && ((Math.abs(bd.x - 264) < 20) || (Math.abs(bd.x - 484) < 20))) {
+            bd.vy = -210;
+          }
+          bd.angle += (bd.vx * dt) / bd.r;
+          if (bd.x < -50 || bd.x > W + 50) {
+            bd.x = bd.startX; bd.y = bd.startY; bd.dropped = false; bd.vx = 0; bd.vy = 0;
+          }
+        }
+        const cx = Math.max(player.x, Math.min(bd.x, player.x + player.w));
+        const cy = Math.max(player.y, Math.min(bd.y, player.y + player.h));
+        if (Math.hypot(bd.x - cx, bd.y - cy) < bd.r - 3) { die(); return; }
+      }
+
+      // Spikes (all 4 directions + flickering candle spikes!)
+      for (const sp of levelData.spikes) {
+        if (sp.blinkPeriod > 0) {
+          const ph = ((levelData.time + sp.blinkPhase) % sp.blinkPeriod) / sp.blinkPeriod;
+          sp.lit = ph < 0.56;
+        }
+        if (sp.sliding) {
+          const dx = sp.targetX - sp.x, step = sp.slideSpeed * dt;
+          if (Math.abs(dx) <= step) { sp.x = sp.targetX; sp.sliding = false; }
+          else sp.x += Math.sign(dx) * step;
+        }
+        if (sp.active && sp.h < sp.fullH) {
+          sp.h = Math.min(sp.fullH, sp.h + sp.popSpeed * dt);
+          if (sp.dir === 'up') sp.y = sp.baseY - sp.h;
+        }
+      }
+
+      // Crushers & patrolling waffle-grid blocks
+      for (const cr of levelData.crushers) {
+        if (cr.patrol) {
+          cr.x += cr.speed * cr.dir * dt;
+          if (cr.x <= cr.minX) { cr.x = cr.minX; cr.dir = 1; }
+          if (cr.x >= cr.maxX) { cr.x = cr.maxX; cr.dir = -1; }
+          if (rectsOverlap(player, { x: cr.x + 2, y: cr.y + 2, w: cr.w - 4, h: cr.h - 4 })) { die(); return; }
+          continue;
+        }
+        if (cr.state === 'shake') { cr.timer -= dt; if (cr.timer <= 0) { cr.state = 'slam'; cr.vy = cr.slamSpeed; } }
+        else if (cr.state === 'slam') {
+          cr.y += cr.vy * dt;
+          if (cr.y + cr.h >= cr.floorY) { cr.y = cr.floorY - cr.h; cr.state = 'pause'; cr.timer = 0.34; sfx.crush(); addShake(4, 0.12); }
+        } else if (cr.state === 'pause') { cr.timer -= dt; if (cr.timer <= 0) cr.state = 'rise'; }
+        else if (cr.state === 'rise') { cr.y -= cr.riseSpeed * dt; if (cr.y <= cr.restY) { cr.y = cr.restY; cr.state = 'idle'; } }
+      }
+
+      // Saws (wheel | dome | gear)
+      for (const saw of levelData.saws) {
+        if (saw.kind === 'wheel') {
+          saw.x += saw.speed * saw.dir * dt;
+          saw.angle += (saw.speed * saw.dir * dt) / saw.r;
+          if (saw.x <= saw.minX) { saw.x = saw.minX; saw.dir = 1; }
+          if (saw.x >= saw.maxX) { saw.x = saw.maxX; saw.dir = -1; }
+        } else if (saw.kind === 'dome') {
+          saw.angle += saw.spin * dt;
+        }
+        const cx = Math.max(player.x, Math.min(saw.x, player.x + player.w));
+        const cy = Math.max(player.y, Math.min(saw.y, player.y + player.h));
+        const lethal = (saw.kind !== 'dome') || (cy <= saw.y + 2);
+        if (lethal && Math.hypot(saw.x - cx, saw.y - cy) < saw.r - 3) { die(); return; }
+      }
+
+      // Fake door prank trigger (voice-only, zero text popup!)
+      for (const fd of levelData.fakeDoors) {
+        if (!fd.popped && rectsOverlap(player, fd)) {
+          fd.popped = true;
+          sfx.trap();
+          triggerVoice('fakeDoor');
+        }
+      }
+
+      // Door dodge
+      const door = levelData.door;
+      if (door.moving) {
+        const dx = door.targetX - door.x, step = 280 * dt;
+        if (Math.abs(dx) <= step) { door.x = door.targetX; door.moving = false; }
+        else door.x += Math.sign(dx) * step;
+      }
+
+      // Coins pickup!
+      const pcx = player.x + player.w / 2, pcy = player.y + player.h / 2;
+      for (const c of levelData.coins) {
+        if (!c.collected && Math.hypot(pcx - c.x, pcy - c.y) < c.r + 12) {
+          c.collected = true;
+          saveState.coins++; persistSave();
+          coinNumEl.textContent = String(saveState.coins);
+          sfx.coin();
+        }
+      }
+
+      // Reverse & wind zones
+      controlsReversed = false;
+      for (const rz of levelData.reverseZones) { if (pcx >= rz.x && pcx <= rz.x + rz.w) controlsReversed = true; }
+      let windVx = 0;
+      for (const wz of levelData.windZones) { if (pcx >= wz.x && pcx <= wz.x + wz.w) windVx = wz.force; }
+
+      const moveDir = controlsReversed
+        ? ((input.left ? 1 : 0) - (input.right ? 1 : 0))
+        : ((input.right ? 1 : 0) - (input.left ? 1 : 0));
+      player.vx = moveDir * MOVE_SPEED;
+      if (moveDir !== 0) { player.facing = moveDir; player.walkCycle += dt * 13; } else player.walkCycle = 0;
+      player.x += (player.vx + windVx) * dt;
+      player.x = Math.max(0, Math.min(W - player.w, player.x));
+
+      for (const p of levelData.platforms) {
+        if (p.falling || p.kind === 'oneway' || p.kind === 'dashed' || (p.kind === 'blink' && !p.blinkSolid)) continue;
+        if (rectsOverlap(player, p)) {
+          if (player.vx + windVx > 0) player.x = p.x - player.w;
+          else if (player.vx + windVx < 0) player.x = p.x + p.w;
+        }
+      }
+
+      if (player.onGround) player.coyoteTimer = 0.11; else player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+      if (input.jumpPressed) { player.jumpBufferTimer = 0.12; input.jumpPressed = false; } else player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt);
+      if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
+        player.vy = JUMP_VEL; player.onGround = false; player.onGroundId = null;
+        player.jumpBufferTimer = 0; player.coyoteTimer = 0;
+        sfx.jump(); triggerVoice('jump');
+      }
+
+      const prevBottom = player.y + player.h;
+      player.vy = Math.min(860, player.vy + GRAVITY * dt);
+      player.y += player.vy * dt;
+      player.onGround = false; player.onGroundId = null;
+      if (player.y < CEIL_Y) { player.y = CEIL_Y; if (player.vy < 0) player.vy = 0; }
+
+      for (const p of levelData.platforms) {
+        if (p.falling || (p.kind === 'blink' && !p.blinkSolid)) continue;
+        if (p.kind === 'oneway' || p.kind === 'dashed') {
+          if (player.vy >= 0 && prevBottom <= p.y + 9 && rectsOverlap(player, p)) {
+            player.y = p.y - player.h; player.vy = 0; player.onGround = true; player.onGroundId = p.id;
+          }
+          continue;
+        }
+        if (rectsOverlap(player, p)) {
+          if (player.vy > 0) { player.y = p.y - player.h; player.vy = 0; player.onGround = true; player.onGroundId = p.id; }
+          else if (player.vy < 0) { player.y = p.y + p.h; player.vy = 0; }
+        }
+      }
+
+      for (const cr of levelData.crushers) {
+        if (cr.patrol) continue;
+        if (rectsOverlap(player, cr)) {
+          if (cr.state === 'slam' && player.y + 4 < cr.y + cr.h && player.y + player.h > cr.y + cr.h - 18) { die(); return; }
+          if (player.vy > 0 && player.y < cr.y + 8) { player.y = cr.y - player.h; player.vy = 0; player.onGround = true; }
+          else if (player.vy < 0) { player.y = cr.y + cr.h; player.vy = 0; }
+        }
+      }
+
+      for (const s of levelData.springs) {
+        if (player.vy >= -25 && rectsOverlap(player, { x: s.x, y: s.y - 3, w: s.w, h: s.h + 5 })) {
+          player.y = s.y - player.h; player.vy = s.vel;
+          player.onGround = false; player.onGroundId = null;
+          s.anim = 1; sfx.spring(); if (s.onBounce) s.onBounce();
+        }
+      }
+
+      // Spike hit check (forgiving 2-3px inset, checks mirror clone too on twin levels!)
+      for (const sp of levelData.spikes) {
+        if (sp.candle && !sp.lit) continue;
+        if (sp.dir === 'up' || sp.dir === 'down') {
+          if (sp.h < 5) continue;
+          const inset = 2;
+          const box = { x: sp.x + inset, y: sp.dir === 'up' ? sp.y + 3 : sp.y, w: Math.max(2, sp.w - inset * 2), h: Math.max(2, sp.h - 3) };
+          if (rectsOverlap(player, box)) { die(); return; }
+          if (levelData.mirrorClone && rectsOverlap({ x: W - player.x - player.w, y: player.y, w: player.w, h: player.h }, box)) { die(); return; }
+        } else {
+          if (sp.w < 4) continue;
+          const box = { x: sp.x + 2, y: sp.y + 2, w: Math.max(2, sp.w - 4), h: Math.max(2, sp.h - 4) };
+          if (rectsOverlap(player, box)) { die(); return; }
+          if (levelData.mirrorClone && rectsOverlap({ x: W - player.x - player.w, y: player.y, w: player.w, h: player.h }, box)) { die(); return; }
+        }
+      }
+
+      if (player.y > H + 30) { die(); return; }
+
+      // Check exit door (both player and mirror clone can trigger center doors!)
+      const cloneHit = levelData.mirrorClone && rectsOverlap({ x: W - player.x - player.w, y: player.y, w: player.w, h: player.h }, door);
+      if (rectsOverlap(player, door) || cloneHit) {
+        const hadDeaths = levelDeaths > 0;
+        deathStreak = 0; levelDeaths = 0;
+        sfx.win();
+        triggerVoice(hadDeaths ? 'gamingWin' : 'win');
+        state = 'devil'; devilTimer = 0;
+        if (saveState.currentLevel + 1 >= TOTAL_LEVELS) {
+          saveState.completed = true; saveState.locked = false; saveState.finishedAt = Date.now();
+        } else {
+          saveState.currentLevel += 1;
+        }
+        persistSave();
+      }
+    }
+
+    // ================= RENDERING =================
+    function drawBhawaniBoardWatermark(theme) {
+      ctx.save();
+      ctx.strokeStyle = theme.border; ctx.lineWidth = 3;
+      ctx.strokeRect(14, CEIL_Y + 12, W - 28, H - CEIL_Y - 24);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 100px "Arial Black", Impact, sans-serif';
+      ctx.fillStyle = theme.wm;
+      ctx.fillText('BHAWANI', W / 2, 198);
+      ctx.font = '800 11px Arial, sans-serif';
+      ctx.fillText(`★  ${levelData.format.replace(/_/g, ' ')}  •  ${levelData.tierName}  ★`, W / 2, 246);
+      ctx.restore();
+    }
+
+    // Giant looming Devil Boss in background of Level 60 (Source 21: 49839.jpg)!
+    function drawDevilBossBackground() {
+      if (!levelData.bossMode) return;
+      const cx = 560, cy = 225 + Math.sin(globalTime * 2.2) * 8;
+      ctx.save();
+      // Jagged flame ceiling teeth
+      ctx.fillStyle = '#330066';
+      ctx.beginPath(); ctx.moveTo(0, CEIL_Y);
+      for (let x = 0; x <= W; x += 26) ctx.lineTo(x + 13, CEIL_Y + 18 + Math.sin(globalTime * 5 + x) * 6);
+      ctx.lineTo(W, CEIL_Y); ctx.closePath(); ctx.fill();
+
+      // Massive purple devil body & arched horns
+      ctx.fillStyle = 'rgba(72, 16, 130, 0.85)';
+      ctx.beginPath(); ctx.arc(cx, cy, 88, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c41e1e';
+      ctx.beginPath(); ctx.moveTo(cx - 56, cy - 60); ctx.lineTo(cx - 122, cy - 114); ctx.lineTo(cx - 22, cy - 78); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx + 56, cy - 60); ctx.lineTo(cx + 122, cy - 114); ctx.lineTo(cx + 22, cy - 78); ctx.closePath(); ctx.fill();
+
+      // Glowing tracking angry eyes
+      const dx = Math.max(-8, Math.min(8, (levelData.devilEyes.tx - cx) * 0.03));
+      const dy = Math.max(-6, Math.min(6, (levelData.devilEyes.ty - cy) * 0.03));
+      ctx.fillStyle = '#ff2a2a';
+      ctx.beginPath(); ctx.moveTo(cx - 48, cy - 22); ctx.lineTo(cx - 10, cy - 4); ctx.lineTo(cx - 42, cy + 4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx + 48, cy - 22); ctx.lineTo(cx + 10, cy - 4); ctx.lineTo(cx + 42, cy + 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff176';
+      ctx.beginPath(); ctx.arc(cx - 32 + dx, cy - 6 + dy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 32 + dx, cy - 6 + dy, 4, 0, Math.PI * 2); ctx.fill();
+
+      // Roaring mouth
+      ctx.fillStyle = '#21001c';
+      ctx.beginPath(); ctx.ellipse(cx, cy + 36, 32, 22 + Math.sin(globalTime * 6) * 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#b31227';
+      ctx.beginPath(); ctx.ellipse(cx, cy + 46, 18, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPlatforms(theme) {
+      const pat = theme.tex ? getTexturePattern(theme.tex, theme.solid, theme.dark) : null;
+      for (const p of levelData.platforms) {
+        if (p.kind === 'piston') {
+          // Coil spring zig-zag above piston door (Source 25: 49832.png!)
+          ctx.strokeStyle = theme.solid; ctx.lineWidth = 4;
+          ctx.beginPath();
+          const top = CEIL_Y + 24, bot = p.y;
+          const midX = p.x + p.w / 2, segs = 6;
+          ctx.moveTo(midX, top);
+          for (let i = 1; i < segs; i++) ctx.lineTo(midX + (i % 2 === 0 ? -16 : 16), top + ((bot - top) * i) / segs);
+          ctx.lineTo(midX, bot); ctx.stroke();
+        }
+        if (p.kind === 'orb') {
+          ctx.fillStyle = theme.solid;
+          ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2, p.w / 2, 0, Math.PI * 2); ctx.fill();
+          continue;
+        }
+        if (p.kind === 'blink') {
+          if (!p.blinkSolid) {
+            ctx.save(); ctx.strokeStyle = p.color || theme.solid; ctx.globalAlpha = 0.25;
+            ctx.setLineDash([5, 5]); ctx.lineWidth = 2; ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2); ctx.restore();
+            continue;
+          }
+          ctx.save(); if (p.blinkWarn) ctx.globalAlpha = (Math.floor(globalTime * 16) % 2 === 0) ? 0.35 : 0.95;
+          ctx.fillStyle = p.color || theme.solid; ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.strokeStyle = p.darkColor || theme.dark; ctx.lineWidth = 2; ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+          ctx.restore(); continue;
+        }
+        if (p.kind === 'dashed') {
+          ctx.fillStyle = p.color || theme.solid;
+          for (let dx = 0; dx < p.w; dx += 12) ctx.fillRect(p.x + dx, p.y, Math.min(7, p.w - dx), p.h);
+          continue;
+        }
+        ctx.fillStyle = p.color ? p.color : (pat || theme.solid);
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        if (theme.outline) {
+          ctx.strokeStyle = theme.outline; ctx.lineWidth = 3; ctx.strokeRect(p.x, p.y, p.w, p.h);
+        }
+        if (p.kind === 'oneway') { ctx.fillStyle = p.darkColor || theme.dark; ctx.fillRect(p.x, p.y + p.h - 3, p.w, 3); }
+      }
+    }
+
+    function drawSprings(theme) {
+      for (const s of levelData.springs) {
+        const lift = s.anim * 7;
+        ctx.fillStyle = theme.solid; ctx.fillRect(s.x, s.y - lift, s.w, 4);
+        ctx.fillStyle = theme.dark; ctx.fillRect(s.x + s.w * 0.42, s.y + 4 - lift, s.w * 0.16, 4 + lift);
+      }
+    }
+
+    function drawCoins() {
+      for (const c of levelData.coins) {
+        if (c.collected) continue;
+        const bob = Math.sin(globalTime * 4.5 + c.phase) * 3;
+        ctx.fillStyle = '#ffd43b'; ctx.strokeStyle = '#9e6200'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(c.x, c.y + bob, c.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff5ad'; ctx.fillRect(c.x - 2, c.y + bob - 4, 4, 8);
+      }
+    }
+
+    function drawShootersAndBullets(theme) {
+      for (const sh of levelData.shooters) {
+        ctx.fillStyle = theme.dark;
+        ctx.fillRect(sh.x - 10, sh.y - 4, 20, 20);
+        ctx.strokeStyle = theme.bg; ctx.lineWidth = 2; ctx.strokeRect(sh.x - 6, sh.y, 12, 12);
+        ctx.fillStyle = theme.bg; ctx.fillRect(sh.x - 2, sh.y + 4, 4, 4);
+      }
+      ctx.fillStyle = levelData.bossMode ? '#ff2a4b' : theme.solid;
+      for (const b of levelData.bullets) {
+        ctx.beginPath();
+        if (b.vx > 0) { ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + b.w - 6, b.y); ctx.lineTo(b.x + b.w, b.y + b.h / 2); ctx.lineTo(b.x + b.w - 6, b.y + b.h); ctx.lineTo(b.x, b.y + b.h); }
+        else { ctx.moveTo(b.x + b.w, b.y); ctx.lineTo(b.x + 6, b.y); ctx.lineTo(b.x, b.y + b.h / 2); ctx.lineTo(b.x + 6, b.y + b.h); ctx.lineTo(b.x + b.w, b.y + b.h); }
+        ctx.closePath(); ctx.fill();
+      }
+    }
+
+    function drawBombs(theme) {
+      for (const b of levelData.bombs) {
+        if (b.state === 'gone') continue;
+        const jx = b.state === 'wobble' ? Math.sin(globalTime * 80) * 2.5 : 0;
+        ctx.fillStyle = theme.solid; ctx.beginPath(); ctx.arc(b.x + jx, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(b.x + jx - 7, b.y - b.r - 4, 14, 6);
+        ctx.fillStyle = theme.bg; ctx.fillRect(b.x + jx - 5, b.y - 2, 10, 3);
+      }
+    }
+
+    function drawBoulders(theme) {
+      for (const bd of levelData.boulders) {
+        ctx.save(); ctx.translate(bd.x, bd.y); ctx.rotate(bd.angle);
+        ctx.fillStyle = theme.solid; ctx.beginPath(); ctx.arc(0, 0, bd.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = theme.dark; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = theme.dark; ctx.fillRect(-bd.r * 0.45, -bd.r * 0.2, 8, 6);
+        ctx.restore();
+      }
+    }
+
+    function drawSaws(theme) {
+      for (const saw of levelData.saws) {
+        ctx.save();
+        if (saw.kind === 'dome') {
+          ctx.beginPath(); ctx.rect(saw.x - saw.r - 12, saw.y - saw.r - 12, (saw.r + 12) * 2, saw.r + 12); ctx.clip();
+        }
+        ctx.translate(saw.x, saw.y); ctx.rotate(saw.angle);
+        ctx.fillStyle = theme.solid;
+        const teeth = saw.kind === 'wheel' ? 14 : 12;
+        ctx.beginPath();
+        for (let i = 0; i < teeth * 2; i++) {
+          const ang = (i * Math.PI) / teeth;
+          const rad = i % 2 === 0 ? saw.r + 4 : saw.r - 4;
+          const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = theme.bg; ctx.fillRect(-6, -6, 12, 12);
+        ctx.restore();
+      }
+    }
+
+    function drawSpikes(theme) {
+      for (const sp of levelData.spikes) {
+        if (sp.candle) {
+          ctx.fillStyle = sp.lit ? '#f59f00' : 'rgba(130,90,40,0.3)';
+          ctx.fillRect(sp.x + 2, sp.y + 8, 4, sp.h - 8);
+          if (sp.lit) {
+            ctx.fillStyle = '#ffec99';
+            ctx.beginPath(); ctx.arc(sp.x + 4, sp.y + 6 + Math.sin(globalTime * 18) * 1.5, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ff5722'; ctx.fillRect(sp.x + 2, sp.y + 2, 4, 4);
+          }
+          continue;
+        }
+        if ((sp.dir === 'up' || sp.dir === 'down') && sp.h < 1) continue;
+        ctx.fillStyle = sp.red ? '#e02424' : theme.solid;
+        if (sp.dir === 'left' || sp.dir === 'right') {
+          const cnt = Math.max(1, Math.round(sp.h / 11)), ah = sp.h / cnt;
+          for (let i = 0; i < cnt; i++) {
+            const sy = sp.y + i * ah;
+            ctx.beginPath();
+            if (sp.dir === 'right') { ctx.moveTo(sp.x, sy); ctx.lineTo(sp.x + sp.w, sy + ah / 2); ctx.lineTo(sp.x, sy + ah); }
+            else { ctx.moveTo(sp.x + sp.w, sy); ctx.lineTo(sp.x, sy + ah / 2); ctx.lineTo(sp.x + sp.w, sy + ah); }
+            ctx.closePath(); ctx.fill();
+          }
+        } else {
+          const cnt = Math.max(1, Math.round(sp.w / (sp.pixel ? 14 : 11.5))), aw = sp.w / cnt;
+          for (let i = 0; i < cnt; i++) {
+            const sx = sp.x + i * aw;
+            if (sp.pixel) {
+              ctx.fillRect(sx + 1, sp.dir === 'up' ? sp.y + sp.h * 0.45 : sp.y, aw - 2, sp.h * 0.55);
+              ctx.fillRect(sx + aw * 0.28, sp.dir === 'up' ? sp.y : sp.y + sp.h * 0.55, aw * 0.44, sp.h * 0.45);
+            } else {
+              ctx.beginPath();
+              if (sp.dir === 'up') { ctx.moveTo(sx, sp.y + sp.h); ctx.lineTo(sx + aw / 2, sp.y); ctx.lineTo(sx + aw, sp.y + sp.h); }
+              else { ctx.moveTo(sx, sp.y); ctx.lineTo(sx + aw / 2, sp.y + sp.h); ctx.lineTo(sx + aw, sp.y); }
+              ctx.closePath(); ctx.fill();
+            }
+          }
+        }
+      }
+    }
+
+    function drawCrushers(theme) {
+      for (const cr of levelData.crushers) {
+        const j = cr.state === 'shake' ? Math.sin(globalTime * 90) * 2.5 : 0;
+        if (cr.waffle) {
+          // Black spiked waffle-grid monster block (Source 20: 49843.png!)
+          ctx.fillStyle = '#111111';
+          ctx.fillRect(cr.x + j, cr.y, cr.w, cr.h);
+          ctx.fillStyle = theme.bg;
+          const cw = Math.round(cr.w * 0.18), ch = Math.round(cr.h * 0.18);
+          for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+            const hx = cr.x + j + Math.round(cr.w * (c === 0 ? 0.22 : 0.60));
+            const hy = cr.y + Math.round(cr.h * (r === 0 ? 0.22 : 0.60));
+            ctx.fillRect(hx, hy, cw, ch);
+          }
+          ctx.fillStyle = '#111111';
+          ctx.beginPath(); ctx.moveTo(cr.x + j + 6, cr.y); ctx.lineTo(cr.x + j + 12, cr.y - 8); ctx.lineTo(cr.x + j + 18, cr.y); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(cr.x + j + 28, cr.y); ctx.lineTo(cr.x + j + 34, cr.y - 8); ctx.lineTo(cr.x + j + 40, cr.y); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(cr.x + j + 6, cr.y + cr.h); ctx.lineTo(cr.x + j + 12, cr.y + cr.h + 8); ctx.lineTo(cr.x + j + 18, cr.y + cr.h); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(cr.x + j + 28, cr.y + cr.h); ctx.lineTo(cr.x + j + 34, cr.y + cr.h + 8); ctx.lineTo(cr.x + j + 40, cr.y + cr.h); ctx.fill();
+        } else {
+          ctx.fillStyle = theme.solid; ctx.fillRect(cr.x + j, cr.y, cr.w, cr.h);
+          ctx.fillStyle = theme.dark; ctx.fillRect(cr.x + j + 4, cr.y + 4, cr.w - 8, 6);
+          ctx.fillStyle = theme.bg; ctx.fillRect(cr.x + j + cr.w * 0.25, cr.y + cr.h * 0.55, 6, 4);
+          ctx.fillRect(cr.x + j + cr.w * 0.62, cr.y + cr.h * 0.55, 6, 4);
+        }
+      }
+    }
+
+    function drawWindAndReverse() {
+      for (const rz of levelData.reverseZones) {
+        ctx.fillStyle = `rgba(170, 35, 235, ${rz.alpha})`; ctx.fillRect(rz.x, CEIL_Y, rz.w, H - CEIL_Y);
+        ctx.fillStyle = 'rgba(110, 18, 160, 0.35)'; ctx.font = '900 18px Arial, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('⇄', rz.x + rz.w / 2, CEIL_Y + 34);
+      }
+      for (const wz of levelData.windZones) {
+        const dir = Math.sign(wz.force);
+        ctx.save(); ctx.beginPath(); ctx.rect(wz.x, CEIL_Y, wz.w, H - CEIL_Y); ctx.clip();
+        ctx.strokeStyle = 'rgba(255,255,255,0.48)'; ctx.lineWidth = 1.6;
+        for (let i = 0; i < 8; i++) {
+          const wy = CEIL_Y + 32 + i * 42;
+          const off = ((globalTime * 150 * dir) % (wz.w + 50) + (wz.w + 50)) % (wz.w + 50);
+          ctx.beginPath(); ctx.moveTo(wz.x - 25 + off, wy); ctx.lineTo(wz.x - 3 + off, wy); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawDoor(d, theme, isBoss = false) {
+      const r = d.w / 2;
+      if (isBoss) {
+        ctx.fillStyle = '#c41e1e';
+        ctx.beginPath(); ctx.moveTo(d.x - 2, d.y + 8); ctx.lineTo(d.x - 10, d.y - 10); ctx.lineTo(d.x + 8, d.y + 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(d.x + d.w + 2, d.y + 8); ctx.lineTo(d.x + d.w + 10, d.y - 10); ctx.lineTo(d.x + d.w - 8, d.y + 2); ctx.fill();
+      }
+      ctx.fillStyle = theme.doorFrame;
+      ctx.beginPath(); ctx.arc(d.x + r, d.y + r, r, Math.PI, 0); ctx.lineTo(d.x + d.w, d.y + d.h); ctx.lineTo(d.x, d.y + d.h); ctx.closePath(); ctx.fill();
+      const pad = 4, ir = (d.w - pad * 2) / 2;
+      ctx.fillStyle = theme.doorFill;
+      ctx.beginPath(); ctx.arc(d.x + r, d.y + pad + ir, ir, Math.PI, 0); ctx.lineTo(d.x + d.w - pad, d.y + d.h); ctx.lineTo(d.x + pad, d.y + d.h); ctx.closePath(); ctx.fill();
+    }
+
+    function drawCharacterAt(x, y, facing, color, alpha, cubeMode) {
+      ctx.save(); ctx.globalAlpha = alpha;
+      if (cubeMode) {
+        ctx.fillStyle = color; ctx.fillRect(x - 1, y + 8, 16, 16);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(x + (facing > 0 ? 9 : 2), y + 12, 4, 4);
+        ctx.restore(); return;
+      }
+      const cx = x + player.w / 2;
+      ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, y + 4, 4.1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx, y + 8); ctx.lineTo(cx, y + 16); ctx.stroke();
+      if (!player.onGround) {
+        ctx.beginPath();
+        ctx.moveTo(cx, y + 10); ctx.lineTo(cx + 5 * facing, y + 7);
+        ctx.moveTo(cx, y + 10); ctx.lineTo(cx - 5 * facing, y + 12);
+        ctx.moveTo(cx, y + 16); ctx.lineTo(cx + 5 * facing, y + 20);
+        ctx.moveTo(cx, y + 16); ctx.lineTo(cx - 4 * facing, y + 23); ctx.stroke();
+      } else {
+        const sw = Math.sin(player.walkCycle) * 5.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, y + 10); ctx.lineTo(cx - sw * 0.75, y + 16);
+        ctx.moveTo(cx, y + 10); ctx.lineTo(cx + sw * 0.75, y + 16);
+        ctx.moveTo(cx, y + 16); ctx.lineTo(cx + sw, y + player.h);
+        ctx.moveTo(cx, y + 16); ctx.lineTo(cx - sw, y + player.h); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawHUD(theme) {
+      ctx.fillStyle = theme.solid; ctx.fillRect(0, 0, W, CEIL_Y);
+      ctx.fillStyle = theme.dark; ctx.fillRect(0, 0, W, 5);
+      ctx.textAlign = 'center'; ctx.fillStyle = theme.hudText;
+      ctx.font = '900 14px "Arial Black", Arial, sans-serif';
+      ctx.fillText(`LVL ${levelData.idx + 1} / ${TOTAL_LEVELS}  •  ${levelData.tierName}`, W / 2, 24);
+      // 60-door progress bar with glowing marker
+      const barW = 280, bx = (W - barW) / 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(bx, 34, barW, 10);
+      ctx.fillStyle = '#ffe169'; ctx.fillRect(bx, 34, barW * ((levelData.idx + 1) / TOTAL_LEVELS), 10);
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.2; ctx.strokeRect(bx, 34, barW, 10);
+    }
+
+    function drawDevilTransition(theme) {
+      const t = Math.min(1, devilTimer / 0.28);
+      ctx.fillStyle = theme.devilBg; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center'; ctx.font = '900 30px "Arial Black", sans-serif';
+      ctx.fillStyle = 'rgba(255,230,150,0.22)'; ctx.fillText('BHAWANI', W / 2, 74);
+
+      const scaleY = 0.22 + 0.78 * Math.sin(t * Math.PI * 0.5);
+      ctx.save(); ctx.translate(W / 2, H / 2 - 14); ctx.scale(1, scaleY);
+      ctx.fillStyle = '#e05024';
+      ctx.beginPath(); ctx.moveTo(-190, -28); ctx.quadraticCurveTo(-110, 48, -42, 4); ctx.quadraticCurveTo(-125, -4, -190, -28); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(190, -28); ctx.quadraticCurveTo(110, 48, 42, 4); ctx.quadraticCurveTo(125, -4, 190, -28); ctx.fill();
+      ctx.restore();
+
+      ctx.font = '900 18px Arial, sans-serif'; ctx.fillStyle = '#ffe599';
+      ctx.fillText(saveState.completed ? '60 / 60 COMPLETE!' : `${saveState.playerName} • NEXT: LEVEL ${saveState.currentLevel + 1}`, W / 2, H - 62);
+    }
+
+    function render() {
+      const theme = levelData.theme;
+      if (state === 'devil') { drawDevilTransition(theme); return; }
+      ctx.save();
+      if (shakeTimer > 0) ctx.translate((Math.random() * 2 - 1) * shakeMag, (Math.random() * 2 - 1) * shakeMag);
+
+      ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, W, H);
+      drawBhawaniBoardWatermark(theme);
+      drawDevilBossBackground();
+      drawWindAndReverse();
+      drawPlatforms(theme);
+      drawSprings(theme);
+      drawCoins();
+      for (const fd of levelData.fakeDoors) {
+        ctx.save();
+        if (fd.popped) ctx.globalAlpha = 0.26;
+        drawDoor(fd, { doorFrame: '#8f3030', doorFill: '#e8c4c4' }, false);
+        ctx.restore();
+      }
+      drawDoor(levelData.door, theme, levelData.bossMode);
+      drawShootersAndBullets(theme);
+      drawBombs(theme);
+      drawBoulders(theme);
+      drawSpikes(theme);
+      drawSaws(theme);
+      drawCrushers(theme);
+
+      if (state !== 'dead') {
+        if (levelData.mirrorClone) {
+          drawCharacterAt(W - player.x - player.w, player.y, -player.facing, '#8f1b1b', 0.56, theme.cubePlayer);
+        }
+        drawCharacterAt(player.x, player.y, player.facing, theme.player, 1.0, theme.cubePlayer);
+      }
+
+      for (const pt of particles) {
+        ctx.globalAlpha = pt.alpha; ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      }
+      ctx.globalAlpha = 1;
+      drawHUD(theme);
+
+      if (state === 'dead' && deathTimer > 0.22) {
+        ctx.font = '900 19px Arial, sans-serif'; ctx.textAlign = 'center';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+        ctx.strokeText('TAP TO RETRY', W / 2, 134);
+        ctx.fillStyle = '#fff9d6'; ctx.fillText('TAP TO RETRY', W / 2, 134);
+      }
+      ctx.restore();
+    }
+
+    // Boot
+    loadSave();
+    deathNumEl.textContent = String(saveState.deaths);
+    coinNumEl.textContent = String(saveState.coins);
+    playerLabelEl.textContent = saveState.playerName;
+
+    if (!saveState.started) {
+      loadLevel(0, true);
+      startOverlay.classList.add('show');
+    } else if (saveState.completed) {
+      loadLevel(TOTAL_LEVELS - 1, true);
+      state = 'win';
+      winTitleEl.textContent = `${saveState.playerName} • 60 / 60 CLEARED!`;
+      const mins = Math.floor((saveState.finishedAt - saveState.startedAt) / 60000);
+      const secs = Math.floor(((saveState.finishedAt - saveState.startedAt) % 60000) / 1000);
+      winStatsEl.textContent = `Deaths: ${saveState.deaths} • Coins: ${saveState.coins} • ${mins}m ${secs}s`;
+      winOverlay.classList.add('show');
+    } else {
+      loadLevel(saveState.currentLevel, false);
+    }
+
+    let lastTime = performance.now();
+    let acc = 0;
+    function loop(now) {
+      const frameDt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now; acc += frameDt;
+      while (acc >= FIXED_DT) { stepPhysics(FIXED_DT); acc -= FIXED_DT; }
+      render();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
